@@ -132,6 +132,20 @@ def test_a_late_result_belongs_to_nobody(monkeypatch, how):
     assert got[0].state == "idle" and got[0].files == [] and d.look() == after
 
 
+def test_cancel_does_not_wait_for_a_repeated_search(monkeypatch):
+    d, started, go = f.Desk(), threading.Event(), threading.Event()
+    d.hear("find the file")
+    monkeypatch.setattr(f, "_names", lambda root, alive: started.set() or go.wait(5) or [])
+    t = threading.Thread(target=d.hear, args=("holiday plan",))
+    t.start()
+    assert started.wait(5)
+    at = time.monotonic()
+    assert d.cancel().state == "idle" and time.monotonic() - at < 1
+    go.set()
+    t.join(5)
+    assert d.look().state == "idle"
+
+
 @pytest.mark.parametrize("name", ["../secret", "C:\\Windows\\win.ini", "/etc/passwd", "a/b", "file.txt:hidden", "back slash users", "x" * 81])
 def test_a_place_instead_of_a_name_is_refused(name):
     with pytest.raises(f.Refused):

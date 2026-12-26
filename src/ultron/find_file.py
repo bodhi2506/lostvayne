@@ -168,11 +168,16 @@ def _checked(args: dict[str, Any]) -> dict[str, str]:
     return {"name": name, "kind": kind}
 
 
+def _is_link(p: Path) -> bool:
+    """A symbolic link or a Windows junction (both are "reparse points")."""
+    return p.is_symlink() or bool(getattr(p.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _names(root: Path, alive: Callable[[], bool]) -> list[Path]:
     """Every file below the folder, without following a link or a junction and without opening anything."""
     if not root.is_dir():
         raise Refused("The approved folder is not there.")
-    if root.is_symlink() or root.is_junction():
+    if _is_link(root):
         raise Refused("The approved folder is a link to another place.")
     root = root.resolve()
     found: list[Path] = []
@@ -191,7 +196,7 @@ def _names(root: Path, alive: Callable[[], bool]) -> list[Path]:
             try:
                 info = e.stat(follow_symlinks=False)
                 hidden = getattr(info, "st_file_attributes", 0) & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM | stat.FILE_ATTRIBUTE_REPARSE_POINT)
-                if e.is_symlink() or e.is_junction() or hidden or e.name.startswith((".", "~$")) or e.name in _SKIP or _KEYS.search(e.name):
+                if e.is_symlink() or hidden or e.name.startswith((".", "~$")) or e.name in _SKIP or _KEYS.search(e.name):
                     continue
                 if e.is_dir(follow_symlinks=False):
                     if depth < DEPTH:
@@ -276,14 +281,16 @@ class Desk:
         asked = order(said)
         with self.lock:
             waiting = self.look()
-            if waiting.state == "clarifying" and asked is None:
-                return self._answered(waiting, said)
             if asked is None:
-                return Answer(id=self.id)
+                if waiting.state != "clarifying":
+                    return Answer(id=self.id)
+                if waiting.files or _CANCEL.match(said.strip(" .,!?;")):
+                    return self._answered(waiting, said)
+                asked = {"name": said.strip(" .,!?;"), "kind": ""}  # it had asked for the name again
             self.id += 1
             mine, self.missed = self.id, 0
             self.now = Answer(mine, "thinking", said, "Looking...", [], str(folder()))
-        return self._search(mine, said, asked)
+        return self._search(mine, said, asked)  # without the lock: a "cancel" must not have to wait for it
 
     def _search(self, mine: int, said: str, asked: dict[str, str]) -> Answer:
         try:
@@ -316,8 +323,6 @@ class Desk:
         if _CANCEL.match(text):
             return self.cancel()
         files = asked.files
-        if not files:  # it had asked for the name again
-            return self._search(asked.id, said, {"name": said.strip(" .,!?;"), "kind": ""})
         pick = self._which(text, files)
         if pick is not None:
             return self._tell(asked.id, "done", "This is the one.", [files[pick]])

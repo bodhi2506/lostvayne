@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -184,21 +185,29 @@ def offline(text: str, amount: float = 0.0, rate: int = 0) -> tuple[np.ndarray, 
         return fx(_windows(text, rate), 22050, amount), 22050
 
 
-def _windows(text: str, rate: int) -> np.ndarray:
+def _start_com() -> None:
     import comtypes
-    import comtypes.client
 
     comtypes.CoInitialize()
-    try:
-        voice, stream = comtypes.client.CreateObject("SAPI.SpVoice"), comtypes.client.CreateObject("SAPI.SpMemoryStream")
-        stream.Format.Type = 22  # 22 kHz, 16 bit, mono
-        voice.AudioOutputStream = stream
-        voice.Rate = round(rate / 10)
-        voice.Speak(text)
-        return np.frombuffer(bytes(stream.GetData()), np.int16).astype(np.float32) / 32768
-    finally:
-        voice = stream = None
-        comtypes.CoUninitialize()
+
+
+# One thread for as long as the app runs: Windows' objects that outlive their thread can crash the whole server.
+_SAPI = ThreadPoolExecutor(1, thread_name_prefix="ultron-sapi", initializer=_start_com)
+
+
+def _windows(text: str, rate: int) -> np.ndarray:
+    return _SAPI.submit(_sapi, text, rate).result(timeout=60)
+
+
+def _sapi(text: str, rate: int) -> np.ndarray:
+    import comtypes.client
+
+    voice, stream = comtypes.client.CreateObject("SAPI.SpVoice"), comtypes.client.CreateObject("SAPI.SpMemoryStream")
+    stream.Format.Type = 22  # 22 kHz, 16 bit, mono
+    voice.AudioOutputStream = stream
+    voice.Rate = round(rate / 10)
+    voice.Speak(text)
+    return np.frombuffer(bytes(stream.GetData()), np.int16).astype(np.float32) / 32768
 
 
 def wav_bytes(
