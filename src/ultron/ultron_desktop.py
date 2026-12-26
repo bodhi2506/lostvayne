@@ -1631,6 +1631,9 @@ class UltronApp:
                     f"{API}/v1/ultron/events", params={"client": "desktop", "muted": int(not self.s["listening"])}, timeout=5
                 ).json()
                 silent = 0
+                if d.get("off"):  # the off switch of the page, or "switch yourself off"
+                    self.quit()
+                    return
                 self.mode = d.get("mode") or self.mode
                 if d.get("mute") is not None and bool(d["mute"]) == self.s["listening"]:
                     self.mute(bool(d["mute"]))  # pressed on the page
@@ -1793,19 +1796,28 @@ class UltronApp:
                 checked=lambda _i: autostart_on(),
             ),
             pystray.Menu.SEPARATOR,
-            Item("Quit Lostvayne", self.quit),
+            Item("Switch Lostvayne off", self.quit),
         )
 
     def toggle_widget(self) -> None:
         self.s["widget"] = not self.s.get("widget", True)
         save_settings(self.s)
 
-    def quit(self, icon, _item) -> None:
+    def quit(self, *_: object) -> None:
+        """Off, completely: the window, the widget, the ears, and every service that was started for them."""
+        if self.done:
+            return
+        log.info("Switched off")
+        self.done = True
         self.mouth.stop()
         self.launch.end()
+        try:  # asks the window to close, as its own X does
+            subprocess.run(["taskkill", "/IM", "Lostvayne.exe"], creationflags=NOWIN, capture_output=True, timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
         stop_services()
-        self.done = True
-        icon.stop()
+        if self.icon is not None:
+            self.icon.stop()
 
     def _boot(self) -> None:
         self.set_state("starting")

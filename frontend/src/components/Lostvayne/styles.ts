@@ -404,6 +404,13 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
   .lv-start p,.lv-start li:nth-child(n+3){display:none}
   .jv-top{padding:14px 18px 4px;gap:10px}
 }
+/* the off switch */
+.lv-off{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.lv-off button{width:100%;min-height:46px}
+.lv-off [data-sure=true]{color:#fff;background:color-mix(in srgb,#ff3b2a 58%,#120405)}
+.lv-off p{margin:8px 0 0;font-size:14px;color:var(--ash)}
+@media (max-width:1010px){.lv-start small,.lv-start p{display:none}.lv-start li button{font-size:15px}}
+@media (max-height:720px){.lv-page{height:19vh;min-height:104px}}
 @media (max-height:800px){.lv-page{margin-bottom:10px}.lv-start h2{font-size:22px}.lv-start p{margin-bottom:6px}.lv-start li button{min-height:38px;padding-block:5px}}
 @media (max-height:640px) and (min-width:861px){.jv-bar{margin-bottom:18px}}
 .jv[data-resting] .lv-scene *{animation-play-state:paused}

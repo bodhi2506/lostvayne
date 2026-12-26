@@ -16,6 +16,7 @@ import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne
 import { Panels } from '../components/Lostvayne/Figure';
 import { type Cut, CutIn, Stage } from '../components/Lostvayne/Stage';
 import { Starters } from '../components/Lostvayne/Starters';
+import { SwitchOff } from '../components/Lostvayne/SwitchOff';
 import { cleanLook, LOOK, type Look, tone, turnOf } from '../lib/look';
 import { DIP_MS, isAnswer, isBack, isUnfinished, joinWords, listenFor, NEVER_MIND, tailOf, wantsHold } from '../lib/listening';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
@@ -1749,6 +1750,7 @@ export function UltronPage() {
             </div>
 
             {tab === 'modes' && <ModeEditor modes={modes} mode={mode} send={sendMode} />}
+            {tab === 'modes' && <SwitchOff />}
 
             {tab === 'look' && (
               <>

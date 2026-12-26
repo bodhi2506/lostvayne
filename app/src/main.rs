@@ -60,6 +60,34 @@ fn start() -> Result<(), String> {
         .map_err(|e| format!("It could not be started: {e}"))
 }
 
+#[link(name = "user32")]
+extern "system" {
+    fn LoadImageW(program: isize, name: *const u16, kind: u32, wide: i32, high: i32, how: u32) -> isize;
+    fn SendMessageW(window: isize, message: u32, which: usize, what: isize) -> isize;
+}
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetModuleHandleW(name: *const u16) -> isize;
+}
+
+/// The taskbar and Alt+Tab ask a window for its large icon. Tauri gives it only the small one, and the taskbar stayed empty.
+fn show_icon(window: &WebviewWindow) {
+    const OWN: usize = 32512; // under this number the build puts icons/icon.ico into the program
+    const SET_ICON: u32 = 0x0080;
+    const ICON: u32 = 1;
+    const SHARED: u32 = 0x8000;
+    if let Ok(hwnd) = window.hwnd() {
+        for (which, size) in [(0, 16), (1, 48)] {
+            unsafe {
+                let icon = LoadImageW(GetModuleHandleW(std::ptr::null()), OWN as *const u16, ICON, size, size, SHARED);
+                if icon != 0 {
+                    SendMessageW(hwnd.0 as isize, SET_ICON, which, icon);
+                }
+            }
+        }
+    }
+}
+
 fn outside(url: &Url) {
     if matches!(url.scheme(), "http" | "https") {
         let _ = Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url.as_str()]).spawn();
@@ -111,7 +139,7 @@ fn main() {
                 let size = m.work_area().size.to_logical::<f64>(m.scale_factor());
                 (size.width - 16.0, size.height - 40.0)
             });
-            WebviewWindowBuilder::new(app, "main", first)
+            let window = WebviewWindowBuilder::new(app, "main", first)
                 .title("Lostvayne")
                 .inner_size(1240.0_f64.min(room.0), 800.0_f64.min(room.1))
                 .min_inner_size(420.0, 520.0)
@@ -125,6 +153,7 @@ fn main() {
                     if own && matches!(kind, PermissionKind::Microphone) { PermissionResponse::Allow } else { PermissionResponse::Default }
                 })
                 .build()?;
+            show_icon(&window);
             Ok(())
         });
     if let Err(e) = app.run(tauri::generate_context!()) {

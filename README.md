@@ -176,6 +176,7 @@ cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.ex
 |---|---|
 | "Lost Vein, what is the time in London?" | Wakes it and asks in one go. After an answer you have 8 seconds to go on without the name |
 | Two claps, or tap `Ctrl+Alt+Space` | Wakes it |
+| "Switch yourself off" | Ends it completely. So does the switch in the settings and in the menu of the widget |
 | Hold `Ctrl+Alt` while you speak | Listens at once, in any program, and answers when you let go. `Esc` throws it away |
 | Hold `Ctrl+Alt` and draw around something | Ask about it. Later, "What does the error I marked mean?" works as well |
 | "Stop", "quiet", "enough", "bas", "chup" | Silent at once |

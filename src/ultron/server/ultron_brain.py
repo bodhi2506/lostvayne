@@ -1602,6 +1602,13 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
                     last = max(i for i, m in enumerate(req.messages) if m.get("role") == "user")
                     req.messages[last] = {**req.messages[last], "content": fixed}
                     said = fixed
+            if isinstance(said, str) and _SWITCH_OFF.match(said):
+                from ultron.server import assistant_tools
+                from ultron.speech_learn import call_me
+
+                assistant_tools.switch_off(6)  # so that the goodbye is heard
+                yield call_me("Switching myself off. Goodbye, sir.")
+                return
             answer = (hermes_link.handle(said) or claude_mode.handle(said) or modes.handle(said) or context_memory.handle(said)) if isinstance(said, str) else None
             if answer is not None:
                 from ultron.speech_learn import call_me
@@ -1769,7 +1776,27 @@ def ultron_events(
         "muted": assistant_tools.mic_muted(),
         "mode": {k: modes.current().get(k, "") for k in ("name", "accent", "beast", "title", "label")},
         "mute": mic["want"],
+        "off": assistant_tools.going_off(),
     }
+
+
+# "Shut down" alone is about the PC. This is only about Lostvayne, and only as a whole sentence.
+_SWITCH_OFF = re.compile(
+    r"^\W*(?:(?:hey|ok|okay|please|now|lost ?ve?i?n|lost ?vayne)\b\W*)*(?:can you |could you |please )?"
+    r"(?:(?:switch|turn|shut) (?:yourself|lost ?ve?i?n|lost ?vayne) (?:off|down)|(?:switch|turn|shut) (?:off|down) (?:yourself|lost ?ve?i?n|lost ?vayne)|(?:quit|exit|close) (?:yourself|lost ?ve?i?n|lost ?vayne))"
+    r"(?:\W+(?:please|now))*\W*$",
+    re.I,
+)
+
+
+@ultron_router.post("/v1/ultron/off")
+def ultron_off(request: Request) -> dict[str, bool]:
+    """The off switch of the page."""
+    _check(request)
+    from ultron.server import assistant_tools
+
+    assistant_tools.switch_off(0.5)
+    return {"off": True}
 
 
 @ultron_router.post("/v1/ultron/hold")

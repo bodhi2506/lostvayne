@@ -435,7 +435,9 @@ class DragonWidget:
         self.can_circle = tk.BooleanVar(value=app.s.get("circle", False))
         self.menu.add_checkbutton(label="Mark and point (hold Ctrl+Alt and draw around anything, or say \"Show me the Save button\")", variable=self.can_circle, command=self._pill)
         self.menu.add_separator()
+        self.menu.add_separator()
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
+        self.menu.add_command(label="Switch Lostvayne off", command=lambda: threading.Thread(target=app.quit, daemon=True).start())
         from ultron.notch import Notch
 
         self.notch = Notch(app, self.root, self.scale, open_hud)

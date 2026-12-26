@@ -22,7 +22,8 @@ class Service:
         self.calls, self.said, self.cut, self.silent, self.slow = 0, [], False, False, 0.0
         self.loop = asyncio.new_event_loop()
         self.ready = threading.Event()
-        threading.Thread(target=self.run, daemon=True).start()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
         assert self.ready.wait(5)
 
     async def talk(self, request):
@@ -49,13 +50,41 @@ class Service:
         asyncio.set_event_loop(self.loop)
         app = web.Application()
         app.router.add_get("/voice", self.talk)
-        runner = web.AppRunner(app)
+        runner = web.AppRunner(app, shutdown_timeout=0.2)
         self.loop.run_until_complete(runner.setup())
         site = web.TCPSite(runner, "127.0.0.1", 0)
         self.loop.run_until_complete(site.start())
         self.port = site._server.sockets[0].getsockname()[1]
         self.ready.set()
         self.loop.run_forever()
+        # Tidy up, or the leftovers complain later in the middle of another test ("Event loop is closed")
+        self.loop.run_until_complete(runner.cleanup())
+        self.loop.run_until_complete(self.loop.shutdown_asyncgens())
+        self.loop.close()
+
+    def end(self):
+        self.loop.call_soon_threadsafe(self.loop.stop)
+        self.thread.join(5)
+
+
+def hang_up(line):
+    """Closes a line and ends its thread, as the end of the program does."""
+    if line.loop is None:
+        return
+
+    async def last():
+        await line._close()
+        await asyncio.sleep(0.05)  # the network needs a turn to let go
+        for t in asyncio.all_tasks() - {asyncio.current_task()}:
+            t.cancel()
+
+    asyncio.run_coroutine_threadsafe(last(), line.loop).result(5)
+    line.loop.call_soon_threadsafe(line.loop.stop)
+    for _ in range(100):
+        if not line.loop.is_running():
+            break
+        time.sleep(0.02)
+    line.loop.close()
 
 
 @pytest.fixture
@@ -66,8 +95,11 @@ def service(monkeypatch):
     monkeypatch.setattr(e, "WSS_URL", f"ws://127.0.0.1:{s.port}/voice?a=1")
     s.line = v.VoiceLine()
     s.say = lambda text="Hello.": s.line.say(text, "en-US-GuyNeural", "+0%", "+0Hz")
+    s.lines = [s.line]
     yield s
-    s.loop.call_soon_threadsafe(s.loop.stop)
+    for line in s.lines:
+        hang_up(line)
+    s.end()
 
 
 def test_several_sentences_use_one_connection(service):
@@ -109,6 +141,7 @@ def test_after_a_quiet_while_it_hangs_up(service, monkeypatch):
 
 def test_two_sentences_at_once_take_two_lines(service, monkeypatch):
     one, two = v.VoiceLine(), v.VoiceLine()
+    service.lines += [one, two]
     monkeypatch.setattr(v, "LINE", one)
     monkeypatch.setattr(v, "SECOND", two)
     service.slow = 0.4

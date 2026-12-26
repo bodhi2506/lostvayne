@@ -213,6 +213,18 @@ def mic_muted() -> bool:
 _HOLD = {"until": 0.0}  # while Ctrl+Alt is held and answered, the desktop app listens and the open page does not
 
 
+_OFF = {"at": 0.0}
+
+
+def switch_off(after: float = 0.0) -> None:
+    """Asked for on the page or by voice. The app sees it with its next question for news and ends everything it has started."""
+    _OFF["at"] = time.time() + after
+
+
+def going_off() -> bool:
+    return 0 < _OFF["at"] <= time.time()
+
+
 def page_waits() -> bool:
     return time.time() < _HOLD["until"]
 
