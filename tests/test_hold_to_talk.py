@@ -85,6 +85,80 @@ def test_what_was_said_before_a_pause_is_not_written_down_twice(ears):
     assert ears.said == ["quiet", "The whole question?"] and len(heard) == 1, "never transcribed a second time"
 
 
+@pytest.fixture
+def muted(ears, monkeypatch):
+    """Muted, with the held keys allowed to open the microphone."""
+    from contextlib import contextmanager
+
+    from ultron import ultron_desktop as d
+
+    app, ears.mic = ears.app, []
+    app.s.update(listening=False, hold_only=True)
+    app.keys.active = True
+    app.key_down = lambda: ears.stream.n < app.release or setattr(app.keys, "active", False)
+    app.ears_open = lambda: d.UltronApp.ears_open(app)
+    app.brain, app.hint = SimpleNamespace(busy=False), ("One moment", "", 9e9)
+
+    @contextmanager
+    def microphone(**_):
+        ears.mic.append("open")
+        yield ears.stream
+        ears.mic.append("closed")
+
+    @contextmanager
+    def listening(stream, *_):
+        yield stream
+
+    monkeypatch.setattr(d.speaker, "microphone", microphone)
+    monkeypatch.setattr(d, "Microphone", listening)
+    monkeypatch.setattr(d, "pick_mic", lambda wanted: None)
+    app.s.setdefault("mic", "")
+    write = ears._transcribe
+    ears._transcribe = lambda stt, audio: ears.mic.append("written down") or write(stt, audio)
+    return ears
+
+
+def test_muted_the_keys_open_the_microphone_only_while_they_are_held(muted):
+    muted._muted(None)
+    assert muted.said[-1] == "What is the time?", "what was said is answered, although it is muted again by then"
+    assert muted.mic == ["open", "closed", "written down"], "closed before anything else is done"
+    assert muted.app.hint[0] == "" and muted.states[0] == "paused" and muted.states[1] == "hearing"
+    muted._muted(None)
+    assert muted.mic.count("open") == 1 and muted.states[-1] == "paused"
+
+
+def test_muted_without_that_permission_it_stays_closed(muted):
+    muted.app.s["hold_only"] = False
+    muted._muted(None)
+    assert muted.mic == [] and muted.said == []
+
+
+def test_muted_a_shortcut_opens_nothing_that_is_answered(muted):
+    muted.app.keys.spoiled = True
+    muted._muted(None)
+    assert muted.mic == ["open", "closed"] and muted.said == ["quiet"]
+
+
+def test_muted_it_still_shows_that_it_is_answering(muted):
+    muted.app.keys.active = False
+    for who, name in ((muted.app.brain, "thinking"), (muted.app.mouth, "speaking")):
+        setattr(who, "busy" if name == "thinking" else "speaking", True)
+        muted._muted(None)
+        assert muted.states[-1] == name and muted.mic == []
+
+
+@pytest.mark.parametrize("s, state, hint", [({"listening": True}, "hearing", ""), ({"listening": False, "hold_only": True}, None, "One moment"), ({"listening": False}, None, "Muted")])
+def test_it_says_when_it_can_hear_you(monkeypatch, s, state, hint):
+    from ultron import ultron_desktop as d
+
+    monkeypatch.setattr(d, "expect", lambda: None)
+    app = SimpleNamespace(s=s, keys=SimpleNamespace(active=True), hint=("", "", 0.0), state=None)
+    app.set_state = lambda x: setattr(app, "state", x)
+    app.ears_open = lambda: d.UltronApp.ears_open(app)
+    d.UltronApp._keys_held(app)
+    assert app.state == state and app.hint[0] == hint
+
+
 def test_a_tap_is_still_only_a_call(ears):
     ears.app.release = 2
     assert not ears._held(ears.stream, None) and ears.said == [] and ears.states == []

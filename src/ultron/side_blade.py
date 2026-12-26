@@ -131,6 +131,8 @@ class SideBlade:
             trace = a.circle.trace
             if trace is not None and trace.kind:
                 return "pen", 0
+            if a.state != "hearing":  # muted, or the microphone is still opening: no flame before it hears you
+                return "rest", 0
             return "listen", min(8, round(getattr(a, "level", 0.0) * 8))
         if a.circle.busy or a.state == "thinking":
             return "think", int(t * 26) % 24

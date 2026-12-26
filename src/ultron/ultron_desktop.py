@@ -872,10 +872,8 @@ class Ears:
         self.app.mouth.say("Lostvayne online." if self.app.s["listening"] else "Lostvayne online. Your microphone is muted.")
         while True:
             self.restart.clear()
-            while not self.app.s["listening"]:  # muted: the microphone stays closed, Windows shows it unused
-                self.app.set_state("paused")
-                if self.app.keys.active and self.app.ears_open():
-                    self._only_now(stt)
+            while not self.app.s["listening"]:
+                self._muted(stt)
                 time.sleep(0.03)
             dev = pick_mic(self.app.s["mic"])
             try:
@@ -901,13 +899,29 @@ class Ears:
                 time.sleep(5)
 
     def _only_now(self, stt) -> None:
-        """Muted, but the keys may open the microphone (the user has switched that on): for as long as they are held."""
+        """Muted, but the keys may open the microphone (the user has switched that on): for as long as they are held.
+        It is closed again before anything is written down or answered."""
+        said, began = False, time.time()
         try:
             with speaker.microphone(samplerate=SR, channels=1, dtype="int16", blocksize=CHUNK, device=pick_mic(self.app.s["mic"])) as stream:
+                log.info("Muted, open for the held keys after %.1fs", time.time() - began)
                 with Microphone(stream, CHUNK, self._own_voice, lambda: None) as mic:
-                    self._held(mic, stt)
+                    self.app.hint = ("", "", 0.0)
+                    said = self._recorded(mic, stt)
         except Exception:
             log.warning("The microphone could not be opened for the held keys", exc_info=True)
+            self.app.hint = ("No microphone", "Windows did not open it.", time.time() + 3)
+        finally:
+            log.info("Closed again")
+        if isinstance(said, tuple):
+            self._answered(stt, *said)
+
+    def _muted(self, stt) -> None:
+        """One step while muted: the microphone is closed, Windows shows it unused. An answer asked for with the keys is still shown."""
+        app = self.app
+        app.set_state("speaking" if app.mouth.speaking else "thinking" if app.brain.busy or app.circle.busy else "paused")
+        if app.keys.active and app.ears_open():
+            self._only_now(stt)
 
     def _own_voice(self) -> bool:
         mouth = self.app.mouth
@@ -1048,7 +1062,12 @@ class Ears:
         return level
 
     def _held(self, stream, stt, before: list | None = None) -> bool:
-        """The keys are kept down: record until they are released. False when Ctrl+Alt+Space was only tapped."""
+        """The keys are kept down: record until they are released, then answer. False when Ctrl+Alt+Space was only tapped."""
+        said = self._recorded(stream, stt, before)
+        return self._answered(stt, *said) if isinstance(said, tuple) else said
+
+    def _recorded(self, stream, stt, before: list | None = None) -> tuple | bool:
+        """Everything that needs the microphone. Not a tuple when there is nothing to answer."""
         keys, down, frames = self.app.keys, self.app.key_down, list(before or [])
         if not keys.active:
             for _ in range(4):  # 0.3 s
@@ -1082,9 +1101,14 @@ class Ears:
         if keys.spoiled:
             return self._thrown_away("another key: it was a shortcut")
         frames += [stream.read(CHUNK)[0][:, 0] for _ in range(2)]  # the last syllable
+        return np.concatenate(frames).astype(np.float32) / 32768.0, early, known
+
+    def _answered(self, stt, audio: np.ndarray, early, known: tuple[str, int]) -> bool:
         self.app.set_state("thinking")
-        audio = np.concatenate(frames).astype(np.float32) / 32768.0
-        spoke = self.app.ears_open() and is_voice(audio)
+        s = self.app.s
+        # The keys are up by now, so ears_open() would say no while muted: what counts is that they were allowed to listen.
+        spoke = bool(s["listening"] or s.get("hold_only")) and is_voice(audio)
+        circles = s.get("circle", False)
         if circles and self.app.circle.drawn:
             # What is marked, and what is asked about it, stays here: no cloud model, no log.
             self.app.circle.look()  # already now, while the question is written down
@@ -1669,7 +1693,10 @@ class UltronApp:
     def _keys_held(self) -> None:
         """The very moment Ctrl+Alt is held: it shows at once, before a word is spoken."""
         if self.ears_open():
-            self.set_state("hearing")
+            if self.s["listening"]:
+                self.set_state("hearing")
+            else:  # it is opened only now, which takes a moment: "hearing" would be a lie, and your first words would be lost
+                self.hint = ("One moment", "The microphone is opening.", time.time() + 4)
             expect()
         else:
             self.hint = ("Muted", "Ctrl+Alt+M opens the microphone.", time.time() + 2.2)

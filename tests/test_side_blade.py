@@ -67,6 +67,8 @@ def test_with_the_keys_it_comes_and_stays_until_it_has_answered(blade, monkeypat
     front = u.GetForegroundWindow()
     assert not blade.run(0.1)
     app.keys.active = True
+    assert blade.run(0.1) and blade._kind()[0] == "rest", "no flame before the microphone is open"
+    app.state = "hearing"
     assert blade.run(0.6) and blade._kind()[0] == "listen"
     x, y = place(blade)
     assert abs(x - 333) < 3 and abs(y - 325) < 3, "beside the mouse"
