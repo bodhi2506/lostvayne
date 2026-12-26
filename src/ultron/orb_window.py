@@ -398,10 +398,9 @@ class DragonWidget:
         from ultron import modes
 
         self.mode = tk.StringVar(value=modes.current()["name"])
-        kinds = tk.Menu(self.menu, tearoff=0)
-        for m in modes.everything():
-            kinds.add_radiobutton(label=f"{modes.label(m)}: {m['about']}", value=m["name"], variable=self.mode, command=lambda: self._choose(self.mode.get()))
-        self.menu.add_cascade(label="Mode", menu=kinds)
+        self.kinds = tk.Menu(self.menu, tearoff=0)
+        self._fill_modes()
+        self.menu.add_cascade(label="Mode", menu=self.kinds)
         self.menu.add_checkbutton(label="Show the name", variable=self.show_name, command=self._name)
         self.menu.add_separator()
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
@@ -411,6 +410,14 @@ class DragonWidget:
         self.win.bind("<Button-3>", self._open_menu)
         self.win.bind("<MouseWheel>", lambda e: self.resize(self.app.s.get("orb_size", 150) * (1.12 if e.delta > 0 else 1 / 1.12)))
         self._frame()
+
+    def _fill_modes(self) -> None:
+        """Again every time the menu opens: the user may have made a mode, or removed it, on the page."""
+        from ultron import modes
+
+        self.kinds.delete(0, "end")
+        for m in modes.everything():
+            self.kinds.add_radiobutton(label=f"{modes.label(m)}: {m['about']}", value=m["name"], variable=self.mode, command=lambda: self._choose(self.mode.get()))
 
     def _open_menu(self, e) -> None:
         self.glass.u.SetForegroundWindow(self.glass.hwnd)  # or the menu would stay open after a click elsewhere
@@ -475,6 +482,7 @@ class DragonWidget:
         self.app.mode = modes.choose(name)
 
     def _before_menu(self) -> None:
+        self._fill_modes()
         self.mode.set((getattr(self.app, "mode", None) or {}).get("name", self.mode.get()))
         self.muted.set(not self.app.s["listening"])
         self.pick.set(self.app.s.get("orb_size", 150))

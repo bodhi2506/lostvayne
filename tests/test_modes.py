@@ -168,3 +168,23 @@ def test_a_website_may_not():
     with pytest.raises(HTTPException):
         brain.ultron_set_mode(brain._ModeRequest(current="envy"), other)
     assert modes.current()["name"] == "wrath"
+
+
+def test_the_menu_of_the_widget_follows_your_own_mode():
+    from types import SimpleNamespace
+
+    from ultron.orb_window import DragonWidget
+
+    class Menu(list):
+        def delete(self, *_):
+            self.clear()
+
+        def add_radiobutton(self, label, value, **_):
+            self.append((label, value))
+
+    orb = SimpleNamespace(kinds=Menu(), mode=None)
+    DragonWidget._fill_modes(orb)
+    assert len(orb.kinds) == 7
+    modes.change("own", {"label": "Captain"})
+    DragonWidget._fill_modes(orb)
+    assert len(orb.kinds) == 8 and orb.kinds[-1] == ("Captain: Made by you", "own")
