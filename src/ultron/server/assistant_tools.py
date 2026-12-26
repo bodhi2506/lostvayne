@@ -81,8 +81,9 @@ _I = {"type": "integer"}
 TOOLS = [
     _fn(
         "remember",
-        "Save a fact the user explicitly asked you to remember (e.g. 'remember I live in Pune').",
-        {"fact": _S},
+        "Save a fact the user explicitly asked you to remember (e.g. 'remember I live in Pune'). 'folder' only when the user names one, "
+        "like 'projects/website'.",
+        {"fact": _S, "folder": _S},
         ["fact"],
     ),
     _fn(
@@ -91,7 +92,11 @@ TOOLS = [
         {"fact": _S},
         ["fact"],
     ),
-    _fn("recall", "List everything the user asked you to remember."),
+    _fn(
+        "recall",
+        "Search the user's notes and earlier conversations. 'about' is what to look for; empty lists the notes.",
+        {"about": _S},
+    ),
     _fn(
         "set_reminder",
         "Set a reminder/alarm. Give 'at' as local 'YYYY-MM-DD HH:MM' OR 'in_minutes'.",
@@ -186,13 +191,10 @@ def _untrusted(source: str, data: Any) -> dict[str, Any]:
 
 
 def memory_facts(limit: int = 40) -> list[str]:
-    with _lock, db() as con:
-        return [
-            r[0]
-            for r in con.execute(
-                "SELECT fact FROM memory ORDER BY id DESC LIMIT ?", (limit,)
-            )
-        ]
+    from ultron import context_memory
+
+    context_memory.setup()
+    return context_memory.notes()[-limit:]
 
 
 # -- reminders + events ----------------------------------------------------------
@@ -596,28 +598,30 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             return "Nothing to remember."
         if looks_secret(fact):
             return "I don't store passwords, codes or keys. Keep those in a password manager."
-        with _lock, db() as con:
-            con.execute(
-                "INSERT OR IGNORE INTO memory (fact, ts) VALUES (?,?)",
-                (fact, time.time()),
-            )
-            con.execute(
-                "DELETE FROM memory WHERE id <= (SELECT MAX(id) - 200 FROM memory)"
-            )
-        return f"Remembered: {fact}"
+        from ultron import context_memory
+
+        where = context_memory.remember(fact, str(args.get("folder", "")))
+        return f"Remembered in {where}: {fact}"
 
     if name == "forget":
         words = str(args.get("fact", "")).strip()
         if not words or not _asked(said, r"\b(forget|delete|remove|erase|bhool)\b"):
             return "Only forget things when the user asks."
-        with _lock, db() as con:
-            n = con.execute(
-                "DELETE FROM memory WHERE fact LIKE ?", (f"%{words}%",)
-            ).rowcount
-        return f"Forgot {n} thing(s)." if n else "I had nothing like that saved."
+        from ultron import context_memory
+
+        found, gone = context_memory.forget(words)
+        if found and not gone:
+            return f"That fits {found} things, so nothing was forgotten. Ask the user to say it more exactly."
+        return f"Forgot {gone} thing(s)." if gone else "I had nothing like that saved."
 
     if name == "recall":
-        return {"remembered": memory_facts(200)}
+        from ultron import context_memory
+
+        about = str(args.get("about", "")).strip()[:200]
+        if not about:
+            return {"remembered": memory_facts(200)}
+        found = context_memory.search(about, 8)
+        return {"found": [{"in": f["file"], "text": f["text"][:500]} for f in found]} if found else "Nothing about that is saved."
 
     if name == "set_reminder":
         text = str(args.get("text", "")).strip()[:200]

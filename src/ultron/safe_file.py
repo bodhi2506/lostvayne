@@ -34,10 +34,14 @@ def read_json(path: Path) -> dict[str, Any] | None:
     return d if isinstance(d, dict) else None
 
 
-def write_json(path: Path, data: dict[str, Any]) -> None:
+def write_text(path: Path, text: str) -> None:
     new = path.with_name(f"{path.stem}.{os.getpid()}-{threading.get_ident()}.new")
     try:
-        new.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+        new.write_text(text, encoding="utf-8", newline="\n")
         patient(lambda: new.replace(path))
     finally:
         new.unlink(missing_ok=True)
+
+
+def write_json(path: Path, data: dict[str, Any]) -> None:
+    write_text(path, json.dumps(data, indent=1, ensure_ascii=False))

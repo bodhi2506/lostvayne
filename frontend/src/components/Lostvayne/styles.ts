@@ -296,6 +296,15 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 .lv-beasts [aria-pressed=true] svg{fill:#fff1dc}
 .jv-log,.jv-status,.jv-live,.jv-drawer{zoom:var(--text,1)}
 .jv-sys{zoom:min(var(--text,1),1.12)}
+.lv-say{margin:0;font-size:15px;color:var(--ash)}
+.lv-wrong{margin:0;color:#ffb0a4}
+.lv-folders{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lv-folders li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 12px;background:rgba(255,255,255,.03);border-left:3px solid color-mix(in srgb,var(--acc) 60%,transparent)}
+.lv-folders .in{margin-left:18px}
+.lv-folders b{font:600 16px/1.3 var(--display);color:var(--bone)}
+.lv-folders span,.lv-folders small{color:var(--ash);font-size:14px}
+.lv-folders small{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jv-reset:disabled{opacity:.45;cursor:default}
 @keyframes lv-in-left{from{transform:translateX(-60px);opacity:0}}
 @keyframes lv-hear{50%{transform:scale(.72)}}
 @keyframes lv-dot{50%{transform:rotate(45deg) scale(.45)}}

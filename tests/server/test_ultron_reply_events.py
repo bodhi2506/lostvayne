@@ -11,7 +11,8 @@ pytest.importorskip("fastapi")
 from fastapi import FastAPI  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ultron.server import assistant_tools, ultron_brain  # noqa: E402
+from ultron import context_memory  # noqa: E402
+from ultron.server import ultron_brain  # noqa: E402
 
 
 def _script(rounds: int):
@@ -41,7 +42,8 @@ def brain(monkeypatch):
     monkeypatch.setattr(
         ultron_brain, "_run_tool", lambda conv, name, args, said="": "ok"
     )
-    monkeypatch.setattr(assistant_tools, "memory_facts", lambda: [])
+    monkeypatch.setattr(context_memory, "for_question", lambda said: "")
+    monkeypatch.setattr(context_memory, "log_talk", lambda said, answer: None)
     ultron_brain._DRAFTS.clear()
     ultron_brain._FINAL.clear()
     return ultron_brain

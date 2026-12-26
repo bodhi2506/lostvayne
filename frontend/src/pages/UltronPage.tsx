@@ -6,6 +6,7 @@ import { CSS } from '../components/Lostvayne/styles';
 import { authHeaders, synthesizeSpeech, transcribeAudio, type TranscriptionResult } from '../lib/api';
 import { Storm } from '../lib/storm';
 import { LookEditor } from '../components/Lostvayne/Look';
+import { MemoryEditor } from '../components/Lostvayne/Memory';
 import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
 import { type Cut, CutIn, Sketch, Stage } from '../components/Lostvayne/Stage';
 import { cleanLook, LOOK, type Look, tone, turnOf } from '../lib/look';
@@ -88,8 +89,8 @@ const DEFAULTS: Settings = {
   look: LOOK,
 };
 
-type Tab = 'modes' | 'look' | 'voice';
-const TABS: [Tab, string][] = [['modes', 'Modes'], ['look', 'Look'], ['voice', 'Voice']];
+type Tab = 'modes' | 'look' | 'voice' | 'memory';
+const TABS: [Tab, string][] = [['modes', 'Modes'], ['look', 'Look'], ['voice', 'Voice'], ['memory', 'Memory']];
 const STORM = { full: 1, gentle: 0.5, off: 0 }; // how much of the lightning is left
 
 const LOCAL_MODEL = 'qwen3.5:2b';
@@ -1689,6 +1690,8 @@ export function UltronPage() {
                 </label>
               </>
             )}
+
+            {tab === 'memory' && <MemoryEditor />}
 
             {tab === 'voice' && (
               <>
