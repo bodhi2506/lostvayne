@@ -31,6 +31,7 @@ Inside the code the package is still called `ultron`, as in those projects, so t
 | Project | Licence | What we learned from it |
 |---|---|---|
 | [RealtimeSTT](https://github.com/KoljaB/RealtimeSTT) by Kolja Beigel | Apache-2.0 | At a pause, write down only the newest part of a long sentence and join it on (`join_tail` in `src/ultron/open_ear.py`, our own code) |
+| HeyClicky by Humansongs, Inc. | Closed source | From using it: hold a key to talk, a small status at the top edge, a pointer on the screen. Only the ideas; no code, sound or picture of it was opened or copied |
 
 ## Skills for AI agents
 

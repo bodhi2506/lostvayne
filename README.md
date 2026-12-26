@@ -83,6 +83,28 @@ Say "Pride mode", or click a seal at the top of the window. In the settings you 
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
+## A companion for the waiting
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/pets-still.webp">
+  <img src="assets/readme/pets.webp" alt="Seven small creatures, a dragon, a cobra, a fox, a bear, a goat, a boar and a lion: they listen, think, forge with a hammer, talk and cheer" width="100%">
+</picture>
+
+A small creature sits on the sword in Lostvayne's window, a different one in every mode. It acts out what is going on: it pricks up its ears
+when you speak, paces while it thinks, forges while a tool works, and falls asleep when nothing happens. Poke it and it throws you an ember:
+how long can you keep it in the air? You can also pick it up and throw it. It always lands on its feet.
+
+## What stays on this PC
+
+| | |
+|---|---|
+| **Memory** | Folders with plain text files that you can open and change: about you, people, projects, work, home. A search is built from them, and only the lines that fit a question are sent along |
+| **Your screen** | What it tells you about your screen is spoken by this PC, and is never sent along with a later question |
+| **Finding a file** | "Find the holiday plan file" is answered without any model: names only, in one approved folder. It never opens anything, and asks when two names are alike. Switch it on in the settings, under Voice |
+| **Circle to ask** (a demo) | Hold Ctrl+Alt+Space, draw a loop around a button with the mouse, and ask what it is. It reads what Windows tells a screen reader: no picture is taken, nothing is clicked. Switch it on in the widget's menu |
+
+`python scripts/offline_check.py` proves the file search with the Wi-Fi off. The tests run with an alarm that fails them when anything reaches for the network.
+
 ## Make it yours
 
 <picture>
@@ -97,6 +119,7 @@ Say "Pride mode", or click a seal at the top of the window. In the settings you 
 | World and night | The fallen kingdom, only sky, or plain dark; violet, crimson, ocean, forest, gold, or the colour of the mode |
 | Lightning | A full storm, gentle, or off. "Only the Dragon" needs about a third of the processor time |
 | Your own words | The big letters behind the dragon can say anything |
+| Voice | Fifteen voices to listen to before you choose, one of them without the internet, and how much metal is in it |
 | Sizes | The dragon in the window, and the text. The dragon on your desktop follows the mouse wheel |
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
@@ -148,13 +171,15 @@ cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.ex
 | Say or press | What happens |
 |---|---|
 | "Lost Vein, what is the time in London?" | Wakes it and asks in one go. After an answer you have 8 seconds to go on without the name |
-| Two claps, or `Ctrl+Alt+Space` | Wakes it |
+| Two claps, or tap `Ctrl+Alt+Space` | Wakes it |
+| Hold `Ctrl+Alt+Space` while you speak | Sends it the moment you let go. `Esc` throws it away |
 | "Stop", "quiet", "enough", "bas", "chup" | Silent at once |
 | "Wait a sec", "hold on", "ek minute" | On hold. "I'm back" goes on with what you had asked |
 | `Ctrl+Alt+M` | Mutes and unmutes every microphone |
 | "Sloth mode", "My own mode", "Which mode are you in?" | Changes the mode, or tells you which one is on |
 | "Claude mode" | Your next words go to Claude Code |
 | "No, I said ..." | It remembers the correction |
+| "Remember that ...", "What do you know about ...?", "Make a project folder for ..." | Its memory, in folders you can open |
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 

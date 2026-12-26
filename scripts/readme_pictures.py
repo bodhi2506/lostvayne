@@ -1,4 +1,4 @@
-"""The moving pictures in README.md:   python scripts/readme_pictures.py [widget] [modes] [main] [looks] [launch] [ink]
+"""The moving pictures in README.md:   python scripts/readme_pictures.py [widget] [modes] [main] [looks] [launch] [pets] [ink]
 
 Drawn from the filmed dragon and from the page itself with made-up data, never from the screen of this PC. "main" and
 "looks" need Lostvayne to be running; they only read the page from it, every question and answer in them is made up here. Each film also
@@ -324,13 +324,49 @@ def sword() -> str:
 """
 
 
+def pets() -> None:
+    """The seven companions, each acting out what Lostvayne does: drawn by the page's own code (lib/pet.ts)."""
+    import subprocess
+    import tempfile
+
+    from playwright.sync_api import sync_playwright
+
+    w, h, n, fps = 1200, 190, 96, 16
+    with tempfile.TemporaryDirectory() as tmp:
+        js = Path(tmp) / "pet.js"
+        subprocess.run(["npx", "esbuild", "src/lib/pet.ts", "--bundle", "--format=iife", "--global-name=P", f"--outfile={js}"], cwd=ROOT / "frontend", check=True, shell=True, stdin=subprocess.DEVNULL, capture_output=True)  # nosemgrep
+        code = js.read_text(encoding="utf-8")
+    page = """<body style="margin:0;background:transparent"><canvas id="c"></canvas><script>%s
+const W = %d, H = %d, c = document.getElementById('c'), g = c.getContext('2d'); c.width = W; c.height = H;
+const A = [['dragon','#ff2a1f'],['serpent','#2fe39a'],['fox','#ff8a1f'],['grizzly','#4aa8ff'],['goat','#ff4fa3'],['boar','#a45cff'],['lion','#ffd25e']];
+const M = ['listen', 'think', 'work', 'speak', 'done', 'idle'], pets = A.map((_, i) => { const p = P.newPet(100); p.dir = i < 4 ? 1 : -1; p.t = i; return p; });
+let seed = 7; const chance = () => (seed = (seed * 16807) %% 2147483647) / 2147483647;
+window.shot = (t) => { g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H);
+  pets.forEach((p, i) => { const mood = M[Math.floor(t + i * 0.86) %% M.length], w = { width: 200, mood, level: 0.35 + 0.35 * Math.sin(t * 9 + i), look: i < 4 ? 400 : -400, calm: false };
+    for (let k = 0; k < 4; k++) { p.goal = null; P.step(p, w, 1 / 64, chance); p.x = 100; } if (mood === 'think') p.goal = 1;
+    g.setTransform(1.24,0,0,1.24, W * (i + 0.5) / 7, H - 14 + p.y * 0.42); P.draw(g, p, A[i][0], A[i][1], w); }); return c.toDataURL('image/png'); };
+</script>""" % (code, w, h)
+    with sync_playwright() as p:
+        b = studio(p)
+        g = b.new_page(viewport={"width": w, "height": h})
+        g.set_content(page)
+        frames = []
+        for i in range(n):
+            im = night(w, h).convert("RGB")
+            shot = Image.open(io.BytesIO(base64.b64decode(g.evaluate(f"shot({i / fps})").split(",")[1])))
+            im.paste(shot, (0, 0), shot)
+            frames.append(im)
+        b.close()
+    save(frames, "pets.webp", fps, 78, 10)
+
+
 def ink() -> None:
     for name, text in (("divider.svg", divider()), ("say.svg", sword())):
         (OUT / name).write_text(text, encoding="utf-8", newline="\n")
         print(name, len(text), "characters")
 
 
-PARTS = {"widget": widget, "modes": modes, "main": main, "looks": looks, "launch": launch, "ink": ink}
+PARTS = {"widget": widget, "modes": modes, "main": main, "looks": looks, "launch": launch, "pets": pets, "ink": ink}
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for part in sys.argv[1:] or PARTS:

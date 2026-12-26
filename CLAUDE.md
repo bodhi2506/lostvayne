@@ -24,6 +24,17 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - `src/ultron/server/live_search.py`, `github_download.py`: visible Chrome search, GitHub search and downloads.
 - `src/ultron/ultron_voice.py`: voice and its effect (`ULTRON_FX` 0.4 = soft, 1 = metallic).
 
+## Private, local parts (26 Dec 2026, evening)
+- `ultron_voice.PRIVATE` (U+2063) marks each sentence that must stay here (`private()`): `synth` then speaks offline, `for_cloud()` takes it out of the
+  history (also `lib/privacy.ts`) and out of the kept talks. A new tool that reads the screen returns `{"final": ...}` and gets the mark by itself.
+- `find_file.py`: read-only, own route `/v1/ultron/find`, asked by the page before the brain. No logging, no network import, one request with a number.
+  Off by default (`findFiles`); the gate is `scripts/offline_check.py` with the Wi-Fi off (`--rehearse` with it on). Folder: `ULTRON_FIND_FOLDER`.
+- `circle.py` + `marks.py`: circle to ask, off by default (`circle` in desktop.json). Describes only; `_refused` keeps it out of protected windows.
+- `context_memory.py`: folders in `~/.openultron/context` are the memory, `context-index.db` is only built from them. Never in the repository.
+- `pill.py`: status at the top. `Ears._held`: hold to talk. `lib/pet.ts` + `Companion.tsx`: the companion (`step` moves, `draw` paints).
+- `ULTRON_OFFLINE_VOICE`: folder of a sherpa-onnx voice (Kitten, Kokoro, Piper); without it Windows' own voice speaks offline. Not yet tried with a model.
+- `tests/no_network.py`: `scripts/run_tests.py` sets `ULTRON_TEST_ALARM`; a test that needs the network says `@pytest.mark.allow_network`.
+
 ## Seven modes
 - `src/ultron/modes.py` holds them (`modes.json` holds the changes). Said ("Pride mode"), clicked (`components/Lostvayne/Modes.tsx`) or chosen in the widget's menu.
 - The user can make an eighth, stored under `own` with a name (`label`) and a seal. `_label` refuses names that mean something else. Windows refuses to swap
