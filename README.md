@@ -119,7 +119,7 @@ how long can you keep it in the air? You can also pick it up and throw it. It al
 | World and night | The fallen kingdom, only sky, or plain dark; violet, crimson, ocean, forest, gold, or the colour of the mode |
 | Lightning | A full storm, gentle, or off. "Only the Dragon" needs about a third of the processor time |
 | Your own words | The big letters behind the dragon can say anything |
-| Voice | Fourteen voices to listen to before you choose, one of them without the internet, and how much metal is in it |
+| Voice | Fourteen voices to listen to before you choose, one of them without the internet, and how much metal is in it. With the small [Kitten voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (`kitten-nano-en-v0_8-int8`, 31 MB) that one sounds natural: name its folder as `ULTRON_OFFLINE_VOICE` in `env/settings.env` |
 | Sizes | The dragon in the window, and the text. The dragon on your desktop follows the mouse wheel |
 
 <img src="assets/readme/divider.svg" alt="" width="100%">

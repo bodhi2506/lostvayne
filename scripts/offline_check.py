@@ -50,6 +50,17 @@ def windows() -> tuple[int, dict[int, tuple]]:
     return u.GetForegroundWindow(), out
 
 
+def last_input() -> int:
+    """When the mouse or the keyboard was last touched."""
+
+    class Info(ctypes.Structure):
+        _fields_ = [("size", w.UINT), ("tick", w.DWORD)]
+
+    i = Info(8, 0)
+    ctypes.windll.user32.GetLastInputInfo(ctypes.byref(i))
+    return i.tick
+
+
 def main() -> int:
     rehearsal = "--rehearse" in sys.argv
     if online() and not rehearsal:
@@ -94,7 +105,9 @@ def main() -> int:
             bad += not ok
             print(f"  {'ok  ' if ok else 'FAIL'} {what}{'  ' + more if more else ''}")
 
-        before, started = windows(), time.time()
+        print("Please don't touch the mouse or the keyboard for half a minute.")
+        time.sleep(2)
+        before, touched, started = windows(), last_input(), time.time()
         said = hear("Find the holiday plan file.")
         a = ask(said=said)
         check("a clear name is found", a["state"] == "done" and [f["name"] for f in a["files"]] == ["Holiday plan.docx"], f"heard: {said}")
@@ -116,9 +129,17 @@ def main() -> int:
         check("a place is refused", ask(said="find the file called ..\\..\\Windows\\win.ini")["state"] == "blocked")
         check("key files stay hidden", not ask(said="find the cloud keys file")["files"])
         ask(cancel=True)
+        from ultron import ultron_voice
+
+        t = time.time()
+        sound, rate = ultron_voice.synth(ultron_voice.private("The letter to your landlord is open."))
+        heard = web.post("/v1/speech/transcribe", files={"file": ("a.wav", io.BytesIO(wav_bytes(sound, rate)), "audio/wav")}).json()["text"]
+        kind = "Kitten" if rate == 24000 else "Windows"
+        check(f"this PC speaks by itself ({kind})", "landlord" in heard.lower(), f"{time.time() - t:.1f} s, heard: {heard}")
         after = windows()
         moved = [h for h, was in before[1].items() if h in after[1] and after[1][h] != was]
-        check("no window moved, hid or lost the keyboard", before[0] == after[0] and not moved, "" if before[0] == after[0] else "(or you clicked somewhere meanwhile)")
+        steady = before[0] == after[0] and not moved
+        check("no window moved, hid or lost the keyboard", steady, "" if steady else "(you used the PC meanwhile: please run it again)" if last_input() != touched else "(nobody touched the PC)")
         if not rehearsal:
             check("the internet stayed off", not online())
         print(f"{'REHEARSAL, with the internet on: ' if rehearsal else ''}{'everything passed' if not bad else f'{bad} failed'} in {time.time() - started:.0f} s")

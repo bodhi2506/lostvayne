@@ -29,7 +29,8 @@ VOICE = os.environ.get("ULTRON_VOICE", "en-US-ChristopherNeural")
 PITCH = os.environ.get("ULTRON_PITCH", "-7Hz")
 RATE = os.environ.get("ULTRON_RATE", "-4%")
 PRIVATE = "\u2063"  # an invisible sign in front of a sentence that must not leave this PC
-LOCAL = "this-pc"
+LOCAL, LOCAL_WOMAN = "this-pc", "this-pc-woman"
+SPEAKERS = {LOCAL: 2, LOCAL_WOMAN: 3}  # of the Kitten voice: the deepest one, and a clear woman's voice
 VOICES: dict[str, tuple[str, str]] = {
     "en-US-ChristopherNeural": ("Christopher", "Deep and calm, as it came"),
     "en-US-AndrewNeural": ("Andrew", "Warm and natural"),
@@ -45,6 +46,7 @@ VOICES: dict[str, tuple[str, str]] = {
     "bn-IN-BashkarNeural": ("Bashkar", "For answers in Bengali"),
     "bn-IN-TanishaaNeural": ("Tanishaa", "For answers in Bengali"),
     LOCAL: ("This PC", "Works without the internet; nothing is sent"),
+    LOCAL_WOMAN: ("This PC, a woman", "Works without the internet; nothing is sent"),
 }
 
 
@@ -71,7 +73,19 @@ def _valid(d: dict[str, Any]) -> dict[str, Any]:
 def choose(change: dict[str, Any]) -> dict[str, Any]:
     now = {**(read_json(get_config_dir() / "voice.json") or {}), **_valid(change)}
     write_json(get_config_dir() / "voice.json", now)
+    if now.get("voice") in SPEAKERS:
+        warm()
     return settings()
+
+
+def offered() -> dict[str, tuple[str, str]]:
+    """The voices to choose from: the second one of this PC needs the Kitten model."""
+    return {k: v for k, v in VOICES.items() if k != LOCAL_WOMAN or offline_model()}
+
+
+def stays_here(text: str, voice: str | None = None) -> bool:
+    """Is this spoken by this PC itself?"""
+    return PRIVATE in text or (voice or settings()["voice"]) in SPEAKERS
 
 
 def fx(audio: np.ndarray, sr: int, amount: float | None = None) -> np.ndarray:
@@ -123,8 +137,8 @@ def synth(text: str, voice: str | None = None, amount: float | None = None, rate
     """Text -> (mono float32 audio with the Lostvayne effect, sample rate). Private text and the voice of this PC need no internet."""
     now = settings()
     voice, amount, rate = voice or now["voice"], now["fx"] if amount is None else amount, now["rate"] if rate is None else rate
-    if voice == LOCAL or PRIVATE in text:
-        return offline(text, amount, rate)
+    if stays_here(text, voice):
+        return offline(text, amount, rate, SPEAKERS.get(voice, SPEAKERS[LOCAL]))
     import edge_tts
     import soundfile as sf
 
@@ -144,44 +158,80 @@ _model: Any = None
 
 
 def offline_model() -> Path | None:
-    """The folder of a neural voice for sherpa-onnx (Kitten, Kokoro or Piper), when there is one."""
+    """The folder of a Kitten voice (github.com/KittenML/KittenTTS, packed for sherpa-onnx), when there is one."""
     d = os.environ.get("ULTRON_OFFLINE_VOICE", "").strip()
-    return Path(d) if d and (Path(d) / "tokens.txt").is_file() else None
+    return Path(d) if d and (Path(d) / "voices.bin").is_file() else None
 
 
-def _neural() -> Any:
-    """Loads it once. The kind is seen from its files."""
+def _neural() -> tuple[Any, Any] | None:
+    """(the voice, what turns words into sounds), loaded once."""
     global _model
     folder = offline_model()
     if folder is None or _model is not None:
         return _model
+    import espeakng_loader
     import sherpa_onnx as so
+    from phonemizer.backend import EspeakBackend
+    from phonemizer.backend.espeak.wrapper import EspeakWrapper
 
-    net = next((p for p in [*sorted(folder.glob("*int8*.onnx")), *sorted(folder.glob("*.onnx"))]), None)
-    voices, data = folder / "voices.bin", folder / "espeak-ng-data"
-    if net is None:
-        return None
-    files = {"model": str(net), "tokens": str(folder / "tokens.txt"), "data_dir": str(data) if data.is_dir() else ""}
-    if voices.is_file():
-        kind = "kitten" if "kitten" in folder.name.lower() else "kokoro"
-        part = (so.OfflineTtsKittenModelConfig if kind == "kitten" else so.OfflineTtsKokoroModelConfig)(voices=str(voices), **files)
-    else:
-        kind, part = "vits", so.OfflineTtsVitsModelConfig(lexicon="", **files)
-    _model = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(**{kind: part}, num_threads=2), max_num_sentences=1))
+    net = next(iter(sorted(folder.glob("*.onnx"))))
+    part = so.OfflineTtsKittenModelConfig(model=str(net), voices=str(folder / "voices.bin"), tokens=str(folder / "tokens.txt"))
+    voice = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kitten=part, num_threads=2), max_num_sentences=1))
+    EspeakWrapper.set_library(espeakng_loader.get_library_path())
+    EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
+    _model = voice, EspeakBackend("en-us", preserve_punctuation=True, with_stress=True)
     return _model
 
 
-def offline(text: str, amount: float = 0.0, rate: int = 0) -> tuple[np.ndarray, int]:
+def warm() -> None:
+    """Loading takes several seconds, so it begins before the first word is needed."""
+
+    def load() -> None:
+        with _offline_lock:
+            try:
+                _kitten("Ready.", 0, SPEAKERS[LOCAL])
+            except Exception:
+                log.warning("The neural voice of this PC did not load", exc_info=True)
+
+    if offline_model() and _model is None:
+        threading.Thread(target=load, daemon=True, name="ultron-warm-voice").start()
+
+
+def _bare(audio: np.ndarray, sr: int) -> np.ndarray:
+    """Without the silence that the voice puts around every sentence."""
+    loud = np.flatnonzero(np.abs(audio) > 0.012)
+    return audio[max(0, loud[0] - sr // 40) : loud[-1] + sr // 16] if len(loud) else audio[:0]
+
+
+def _kitten(text: str, rate: int, speaker: int) -> tuple[np.ndarray, int]:
+    import sherpa_onnx as so
+
+    voice, sounds = _neural()  # type: ignore[misc]
+    parts = [p for p in re.split(r"(?<=[.!?…;:])\s+", text) if re.search(r"\w", p)]
+    out: list[np.ndarray] = []
+    for part in sounds.phonemize(parts, strip=True):  # one by one: made together, there is a stray sound between two sentences
+        how = so.GenerationConfig()
+        how.sid, how.speed = speaker, 1 + rate / 100
+        how.phoneme_codepoints = [[ord(c) for c in " ".join(re.findall(r"\w+|[^\w\s]", part))]]  # words and punctuation apart, as it has learned them
+        got = voice.generate(part, how)
+        out += [np.zeros(got.sample_rate // 5, np.float32)] if out else []
+        out.append(_bare(np.asarray(got.samples, np.float32), got.sample_rate))
+    return np.concatenate(out) if out else np.zeros(0, np.float32), voice.sample_rate
+
+
+def offline(text: str, amount: float = 0.0, rate: int = 0, speaker: int = SPEAKERS[LOCAL]) -> tuple[np.ndarray, int]:
     """Made on this PC: the neural voice when there is one, otherwise the voice of Windows."""
     text = spoken(text)
-    with _offline_lock:
-        try:
-            if model := _neural():
-                got = model.generate(text, sid=int(os.environ.get("ULTRON_OFFLINE_SPEAKER", "0")), speed=1 + rate / 100)
-                return fx(np.asarray(got.samples, np.float32), got.sample_rate, amount), got.sample_rate
-        except Exception:
-            log.warning("The neural voice of this PC failed; using the one of Windows", exc_info=True)
-        return fx(_windows(text, rate), 22050, amount), 22050
+    if offline_model():
+        with _offline_lock:
+            try:
+                audio, sr = _kitten(text, rate, speaker)
+                if len(audio) > sr // 10:
+                    return fx(audio, sr, amount), sr
+                log.warning("The neural voice of this PC stayed silent; using the one of Windows")
+            except Exception:
+                log.warning("The neural voice of this PC failed; using the one of Windows", exc_info=True)
+    return fx(_windows(text, rate), 22050, amount), 22050
 
 
 def _start_com() -> None:

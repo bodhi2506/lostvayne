@@ -355,6 +355,10 @@ def _warm_ears() -> None:
 def start() -> None:
     threading.Thread(target=_scheduler, name="ultron-scheduler", daemon=True).start()
     threading.Thread(target=_warm_ears, name="ultron-warm-ears", daemon=True).start()
+    from ultron import ultron_voice
+
+    if ultron_voice.settings()["voice"] in ultron_voice.SPEAKERS:
+        ultron_voice.warm()
     if VISION_KEEP != -1:
         return  # memory is short: load the local model only when it is needed
     threading.Thread(
@@ -726,6 +730,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         ):
             return "Only look at the screen when the user asks about their screen."
         # The local model's answer goes straight to the user; the cloud model never sees it.
+        from ultron import ultron_voice
+
+        ultron_voice.warm()  # it is spoken by this PC: get that voice ready while the picture is read
         return {
             "final": read_screen(str(args.get("question", "")))
             or "I couldn't make out the screen."

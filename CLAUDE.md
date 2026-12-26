@@ -32,7 +32,9 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - `circle.py` + `marks.py`: circle to ask, off by default (`circle` in desktop.json). Describes only; `_refused` keeps it out of protected windows.
 - `context_memory.py`: folders in `~/.openultron/context` are the memory, `context-index.db` is only built from them. Never in the repository.
 - `pill.py`: status at the top. `Ears._held`: hold to talk. `lib/pet.ts` + `Companion.tsx`: the companion (`step` moves, `draw` paints).
-- `ULTRON_OFFLINE_VOICE`: folder of a sherpa-onnx voice (Kitten, Kokoro, Piper); without it Windows' own voice speaks offline. Not yet tried with a model.
+- `ULTRON_OFFLINE_VOICE`: folder of Kitten nano v0.8 (sherpa-onnx release `tts-models`, 31 MB); without it, or when it stays silent, Windows' own voice
+  speaks offline. sherpa-onnx 2 ignores espeak data, so `_kitten` makes the phonemes with phonemizer and passes `phoneme_codepoints`. Only the server
+  loads it (115 MB, about 7 s, `warm()`); the desktop app asks `/v1/ultron/speak` (`Mouth._from_server`). 0.7 s of work per second of speech.
 - `tests/no_network.py`: `scripts/run_tests.py` sets `ULTRON_TEST_ALARM`; a test that needs the network says `@pytest.mark.allow_network`.
 
 ## Seven modes

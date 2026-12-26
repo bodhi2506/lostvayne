@@ -445,10 +445,28 @@ class Mouth:
         key = (voice, str(ultron_voice.settings()), text)  # another voice chosen in the window counts at once
         if key in self._cache:
             return self._cache[key]
-        audio = _trimmed(*ultron_voice.synth(text, voice or None))
+        audio = self._from_server(text, voice) or _trimmed(*ultron_voice.synth(text, voice or None))
         if text in map(call_me, _READY_PHRASES):
             self._cache[key] = audio
         return audio
+
+    def _from_server(self, text: str, voice: str):
+        """The neural voice of this PC is loaded once, in the server, and not a second time here."""
+        import io
+
+        import soundfile as sf
+
+        from ultron import ultron_voice
+
+        if not (ultron_voice.offline_model() and ultron_voice.stays_here(text, voice or None)):
+            return None
+        try:
+            r = _HTTP.post(f"{API}/v1/ultron/speak", json={"text": text[:1500], "voice": voice or None}, timeout=60)
+            r.raise_for_status()
+            return _trimmed(*sf.read(io.BytesIO(r.content), dtype="float32"))
+        except Exception as exc:
+            log.warning("The server did not speak it (%s)", type(exc).__name__)
+            return None
 
     def _warm(self) -> None:
         for phrase in map(call_me, _READY_PHRASES):

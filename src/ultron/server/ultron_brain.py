@@ -1604,7 +1604,7 @@ def _voices() -> dict[str, Any]:
     from ultron import ultron_voice as v
 
     model = v.offline_model()
-    return {**v.settings(), "voices": [{"id": k, "name": n, "about": a} for k, (n, a) in v.VOICES.items()], "offline": model.name if model else ""}
+    return {**v.settings(), "voices": [{"id": k, "name": n, "about": a} for k, (n, a) in v.offered().items()], "offline": model.name if model else ""}
 
 
 @ultron_router.get("/v1/ultron/voice")
