@@ -447,7 +447,7 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
 # A free model sometimes stalls for 20 s without failing, so the router never moves on.
 # After HEDGE_S of silence a second model is asked too; whichever speaks first is used.
 HEDGE_MODEL = os.environ.get("ULTRON_HEDGE_MODEL", "gemini/gemini-3.5-flash-lite")
-HEDGE_S = 2.5
+HEDGE_S = 1.7  # nine of ten first words come before this
 
 
 def _first_to_answer(body: dict[str, Any]):
@@ -1499,6 +1499,10 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
     in so the HUD orb can show thinking effort and tool use.
     """
     _check(request, json_body=True)
+    if req.events:  # the page: it will want this answer spoken
+        from ultron import ultron_voice
+
+        ultron_voice.expect()
 
     def body():
         try:

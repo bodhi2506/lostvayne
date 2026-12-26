@@ -47,7 +47,7 @@ from ultron.open_ear import Microphone, is_voice, join_tail
 from ultron.circle import wanted
 from ultron.hold_keys import HoldKeys
 from ultron.speech_learn import Learner, call_me
-from ultron.ultron_voice import PRIVATE, private
+from ultron.ultron_voice import PRIVATE, expect, private
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME_DIR = get_config_dir()
@@ -611,7 +611,7 @@ class Brain:
             if not spoke.is_set() and gen == self.mouth.gen:
                 self.mouth.say(ACK)
 
-        timer = threading.Timer(1.0, ack)
+        timer = threading.Timer(2.2, ack)  # most answers come sooner, and then "One moment" would only hold them up
         timer.daemon = True
         if self.mouth.s.get("ack", True):
             timer.start()
@@ -1070,13 +1070,20 @@ class Ears:
             self.app.circle.follow(down)
         self.app.conversing, self.app.holding, self.turns, self.app.words = True, False, 0, ""
         self.app.set_state("hearing")
-        start = time.time()
+        start = last_voice = time.time()
+        known, upto, early = ("", 0), 0, None  # as in _hear: a pause is used to write down what was said so far
         while down() and time.time() - start < 60 and self.app.ears_open():
             if ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000:  # Esc: as if nothing had been said
                 return self._thrown_away("Esc")
             chunk = stream.read(CHUNK)[0][:, 0]
-            self._level(chunk)
             frames.append(chunk)
+            if self._level(chunk) > 320:
+                if early is not None and early.done() and early.result()[0]:
+                    known = (early.result()[0], upto)
+                last_voice, early = time.time(), None
+            elif early is None and time.time() - last_voice > 0.25 and len(frames) * CHUNK > SR and hasattr(self, "pool"):
+                sound = np.concatenate(frames).astype(np.float32) / 32768.0
+                upto, early = len(sound), self.pool.submit(self._listen, stt, sound, 0.3, known)
         if keys.spoiled:
             return self._thrown_away("another key: it was a shortcut")
         frames += [stream.read(CHUNK)[0][:, 0] for _ in range(2)]  # the last syllable
@@ -1086,7 +1093,7 @@ class Ears:
         if circles and self.app.circle.drawn:
             # What is marked, and what is asked about it, stays here: no cloud model, no log.
             self.app.circle.look()  # already now, while the question is written down
-            asked = _WAKE_PREFIX.sub("", self._transcribe(stt, audio)).strip() if spoke else ""
+            asked = _WAKE_PREFIX.sub("", self._written(stt, audio, early, known)).strip() if spoke else ""
             self.app.words = asked[:120]
             self.app.circle.answer_to(asked, lambda text: self.app.mouth.say(private(text)))
             self.app.set_state("idle")
@@ -1096,7 +1103,7 @@ class Ears:
             self.app.set_state("idle")
             return True
         self.app.mouth.chime()
-        text = _WAKE_PREFIX.sub("", self._transcribe(stt, audio)).strip()
+        text = _WAKE_PREFIX.sub("", self._written(stt, audio, early, known)).strip()
         log.info("Heard with the key held: %s", text[:200])
         self.app.words = text[:120]
         if text and self._says_hold(text):
@@ -1107,6 +1114,18 @@ class Ears:
             self._dispatch(text)
         return True
 
+    def _written(self, stt, audio: np.ndarray, early, known: tuple[str, int]) -> str:
+        """The whole sentence. Most of it was written down in its pauses, so only the rest is new."""
+        started = time.time()
+        if early is not None:  # nothing was said after the last pause
+            text = early.result()[0]
+        elif known[0]:
+            text = self._listen(stt, audio, 0.3, known)[0]
+        else:
+            text = self._transcribe(stt, audio)
+        log.info("Speech to text: %.1fs after the keys were let go", time.time() - started)
+        return text
+
     def _thrown_away(self, why: str) -> bool:
         log.info("Hold to talk: thrown away (%s)", why)
         self.app.circle.clear()
@@ -1115,6 +1134,7 @@ class Ears:
 
     def _hear(self, stream, stt, frames, noise, wake_word: bool) -> None:
         s = self.app.s
+        expect()
         start = last_voice = time.time()
         voiced = bool(frames)
         early = None  # transcription started during the closing silence
@@ -1653,6 +1673,7 @@ class UltronApp:
         """The very moment Ctrl+Alt is held: it shows at once, before a word is spoken."""
         if self.ears_open():
             self.set_state("hearing")
+            expect()
         else:
             self.hint = ("Muted", "Ctrl+Alt+M opens the microphone.", time.time() + 2.2)
 

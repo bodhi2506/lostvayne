@@ -65,6 +65,26 @@ def test_a_shortcut_with_ctrl_alt_is_thrown_away(ears):
     assert ears._held(ears.stream, None) and ears.said == ["quiet"] and ears.states[-1] == "idle"
 
 
+def test_what_was_said_before_a_pause_is_not_written_down_twice(ears):
+    """A long sentence with a pause, then the keys are let go in silence: the text is there at once."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import numpy as np
+
+    loud, quiet = np.full((1280, 1), 3000, np.int16), np.zeros((1280, 1), np.int16)
+    ears.app.release, ears.app.keys.active, ears.pool, heard = 26, True, ThreadPoolExecutor(1), []
+
+    def read(n):
+        ears.stream.n += 1
+        time.sleep(0.03)
+        return (loud if ears.stream.n < 15 else quiet), False
+
+    ears.stream.read = read
+    ears._listen = lambda stt, sound, still, before: heard.append(len(sound)) or ("The whole question?", True)
+    assert ears._held(ears.stream, None)
+    assert ears.said == ["quiet", "The whole question?"] and len(heard) == 1, "never transcribed a second time"
+
+
 def test_a_tap_is_still_only_a_call(ears):
     ears.app.release = 2
     assert not ears._held(ears.stream, None) and ears.said == [] and ears.states == []

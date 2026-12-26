@@ -855,7 +855,7 @@ export function UltronPage() {
         if (full || runId !== runIdRef.current) return;
         spokenRef.current = ACK;
         speak(ACK);
-      }, 1500);
+      }, 2200);
       // Show and voice text as it arrives, one finished sentence at a time.
       const feed = (delta: string) => {
         if (runId !== runIdRef.current) return;

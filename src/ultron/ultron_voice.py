@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 
+from ultron import voice_line
 from ultron.core.paths import get_config_dir
 from ultron.safe_file import read_json, write_json
 
@@ -142,9 +143,17 @@ def synth(text: str, voice: str | None = None, amount: float | None = None, rate
     import edge_tts
     import soundfile as sf
 
+    pitch, speed = PITCH if voice == VOICE else "+0Hz", f"{rate:+d}%"
+    if len(text) < 900:
+        try:
+            data, sr = sf.read(io.BytesIO(voice_line.say(spoken(text), voice, speed, pitch)), dtype="float32")
+            return fx(data, sr, amount), sr
+        except Exception as exc:
+            log.info("The open line to the voice failed (%s); once more in the ordinary way", type(exc).__name__)
+
     async def grab() -> bytes:
         buf = b""
-        async for chunk in edge_tts.Communicate(spoken(text), voice, rate=f"{rate:+d}%", pitch=PITCH if voice == VOICE else "+0Hz").stream():
+        async for chunk in edge_tts.Communicate(spoken(text), voice, rate=speed, pitch=pitch).stream():
             if chunk["type"] == "audio":
                 buf += chunk["data"]
         return buf
@@ -181,6 +190,12 @@ def _neural() -> tuple[Any, Any] | None:
     EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
     _model = voice, EspeakBackend("en-us", preserve_punctuation=True, with_stress=True)
     return _model
+
+
+def expect() -> None:
+    """Somebody has begun to talk, so an answer will be spoken soon."""
+    if settings()["voice"] not in SPEAKERS:
+        voice_line.LINE.warm()
 
 
 def warm() -> None:
