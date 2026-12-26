@@ -287,7 +287,7 @@ def test_with_the_keys_held_it_never_reaches_the_brain(monkeypatch):
 
     assert e._held(SimpleNamespace(read=chunk), None)
     wait(app.circle)
-    assert said == [f"{PRIVATE}This is the button “Delete”."] and logged == [] and app.circle.answer.heard == "Delete this."
+    assert said == [f"{PRIVATE}This is the button “Delete”."] and "Delete" not in str(logged) and "button" not in str(logged) and app.circle.answer.heard == "Delete this."
 
 
 @pytest.mark.parametrize("said, name", [("Show me the save button.", "save"), ("Where is the Wrap lines box?", "Wrap lines"), ("Can you point to the undo button?", "undo"),

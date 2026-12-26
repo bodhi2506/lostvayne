@@ -145,7 +145,8 @@ def test_the_page_can_choose_and_change_them(monkeypatch):
     monkeypatch.setattr(brain, "_check", lambda *a, **k: None)
     ask = lambda **k: brain.ultron_set_mode(brain._ModeRequest(**k), None)  # noqa: E731
     assert ask(current="greed")["current"] == "greed"
-    assert brain.ultron_events(None, client="hud")["mode"] == {"name": "greed", "accent": "#ff8a1f"}
+    now = brain.ultron_events(None, client="hud")["mode"]
+    assert (now["name"], now["accent"], now["beast"], now["title"]) == ("greed", "#ff8a1f", "fox", "The Collector"), "the notch shows its seal and its name"
     assert next(m for m in ask(name="greed", change={"accent": "#123456"})["modes"] if m["name"] == "greed")["changed"]
     assert not any(m["changed"] for m in ask(name="greed", reset=True)["modes"])
     with pytest.raises(HTTPException):

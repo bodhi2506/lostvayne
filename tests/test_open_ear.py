@@ -105,7 +105,8 @@ def ears(monkeypatch):
     mouth = SimpleNamespace(voiced="", recent="", last_spoke=0.0, said=[], speaking=False, drop=lambda: None, stop=lambda: None, chime=lambda: None)
     mouth.say = mouth.said.append
     app = SimpleNamespace(s={"listening": True, "clap": True, "follow_up_s": 8, "pause_s": 0.3}, mouth=mouth, conversing=False, holding=False, held=("", 0.0),
-                          hud_listening=False, summon=threading.Event(), brain=SimpleNamespace(busy=False, asked=""), set_state=lambda s: None)  # fmt: skip
+                          hud_listening=False, summon=threading.Event(), brain=SimpleNamespace(busy=False, asked=""), set_state=lambda s: None,
+                          keys=SimpleNamespace(active=False, spoiled=False), circle=SimpleNamespace(busy=False))  # fmt: skip
     return d.Ears(app)
 
 
@@ -192,3 +193,27 @@ def test_only_the_new_part_is_written_down(ears, monkeypatch):
     lengths.clear()
     ears._listen(None, ten, 0.3)
     assert lengths == [10.0], "the first pause writes down everything"
+
+
+def test_ctrl_alt_is_answered_while_a_sentence_is_written_down(ears, monkeypatch):
+    monkeypatch.setattr(d, "is_voice", lambda a: True)
+    began, held = [], []
+
+    def slow(wake, audio):
+        began.append(time.time())
+        ears.heard = "people talking in a film"
+        threading.Timer(0.3, lambda: setattr(ears.app.keys, "active", True)).start()
+        time.sleep(2.5)
+        return False
+
+    def hold(stream, stt, before=None):
+        held.append(time.time())
+        ears.app.keys.active = False
+        return True
+
+    monkeypatch.setattr(ears, "is_wake", slow)
+    monkeypatch.setattr(ears, "_held", hold)
+    x = _room(3.0)
+    x[int(0.3 * SR) : int(0.9 * SR)] += 0.05 * np.sin(2 * np.pi * 220 * np.arange(int(0.6 * SR)) / SR).astype(np.float32)
+    _run(ears, x, 3.0)
+    assert len(held) == 1 and held[0] - began[0] < 0.8, "at once, not after the writing down"

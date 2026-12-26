@@ -803,7 +803,8 @@ _NOT_DONE = re.compile(
 # terms"); it was once read out for 24 seconds. Such a round is never spoken.
 _THINKS_ALOUD = re.compile(
     r"^\W*(?:(?:okay|ok|alright|so|hmm|well|now|first)\W+)*(?:the user(?:'s)?\b|user (?:wants|asks|asked|is|said)\b|we need to\b|my task\b"
-    r"|let me (?:think|analy[sz]e|consider|figure out)\b|i (?:should|need to|must|have to) (?:call|use|search|answer|respond|reply|think|consider|check|figure)\b)",
+    r"|let me (?:think|analy[sz]e|consider|figure out)\b|i (?:should|need to|must|have to) (?:call|use|search|look|find|answer|respond|reply|think|consider|check|figure|give|provide)\b"
+    r"|i\b[^.!?\n]{0,90}\bthe user\b)",
     re.I,
 )
 _LINK_OR_FILE = re.compile(r"https?://\S+|\b[A-Za-z]:[\\/]\S+\.\w{2,5}\b")
@@ -1067,6 +1068,64 @@ def _prefetch(conv: str, said: str) -> str | None:
     return None
 
 
+# -- the fast lane: plain questions go out without the 52 tools and the long instructions for them, and are answered in half the time
+
+_PLAIN = re.compile(
+    r"^\W*(?:(?:hey|ok|okay|so|and|well|please|lost ?vein|lostvayne)\W+)*(?:what|who|whose|why|how|which|when|where|is|are|was|were|do|does|did|can|could|name|explain|define|describe"
+    r"|tell (?:me|us) (?:a|an|one|two|three|some|something|about|why|how|what|who)|give me (?:a|an|one|two|three|some))\b",
+    re.I,
+)
+_DOES = re.compile(
+    r"\b(?:search|look up|google|browse|download|install|create|write|draft|send|play|pause|show|set|turn|start|stop|run|launch|click|type|save|move|copy|delete|rename|book|buy|order|call|schedule"
+    r"|github|youtube|website|link|video|pdf|excel|word file|claude|hermes|pilot|mode|volume|brightness|window|tab|browser|chrome|minimi[sz]e|maximi[sz]e|shut ?down|restart|lock|screenshot|marked)\b",
+    re.I,
+)
+_SHORT = (
+    "You are Lostvayne, a voice assistant on a Windows PC. This is a plain question: answer it from what you know, correctly, in one to three short sentences that will be spoken. "
+    "Give only the answer: no markdown, no lists, none of your thoughts. If the right answer needs the internet, today's facts, the user's own files, messages or PC, or something to be done, "
+    "or if you are not sure, reply with the single word LOOKUP and nothing else."
+)
+
+
+def _is_plain(said: str) -> bool:
+    """A question of general knowledge: nothing about the user, this PC, today, or something to do."""
+    plain = _PLAIN.match(said)
+    said = re.sub(r"\b(?:tell|give) (?:me|us)\b", "", said, count=1, flags=re.I)  # not about the user
+    return bool(
+        plain and 2 < len(said.split()) <= 30
+        and not any(p.search(said) for p in (_PERSONAL, _OWN_DATA, _LIVE_Q, _WEATHER_Q, _LINK_OR_FILE, _NEEDS_THOUGHT, _DOES, _WANTS_PAGE, _WANTS_COPY))
+    )  # fmt: skip
+
+
+def _first_try(messages: list[dict[str, Any]], memory: str):  # -> Generator[str, None, bool]
+    """The short way. Returns False, with nothing said, when the question belongs on the long one."""
+    guard = {"role": "system", "content": f"{_SHORT}{modes.prompt()}{memory} Current local time: {datetime.now():%A %d %B %Y, %I:%M %p}."}
+    body = {"model": CLOUD_MODEL, "messages": [guard, *messages], "max_tokens": 300, "reasoning_effort": "none", "stream": True}
+    held, open_ = "", False
+    try:
+        for delta in _first_to_answer(body):
+            piece = delta.get("content") or ""
+            if open_:
+                yield piece
+                continue
+            held += piece
+            start = held.strip(" \n*\"'")
+            if start.upper().startswith("LOOKUP") or _THINKS_ALOUD.match(start) or "<tool_call" in start or "<function" in start:
+                return False
+            if len(start) >= 24 or re.search(r"[.!?]\s*$", start):
+                open_ = True
+                yield held
+    except Exception as exc:
+        if open_:
+            raise
+        logger.info("The short way failed (%s); taking the long one", type(exc).__name__)
+        return False
+    if not open_ and held.strip():
+        yield held
+        return True
+    return open_
+
+
 def reply_stream(conv: str, messages: list[dict[str, Any]]):
     """Answer the conversation, yielding text as it is generated."""
     for item in reply_events(conv, messages):
@@ -1139,6 +1198,10 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
     except Exception:  # an answer without memory is better than none
         logger.exception("memory not available")
         memory = ""
+    if draft is None and not agreed and conv not in _JOBS and _is_plain(last) and not mcp_tools.made_for(last):
+        yield {"type": "effort", "level": "easy", "round": 0}
+        if (yield from _first_try(messages, memory)):
+            return
     guard = {
         "role": "system",
         "content": f"{_GUARD}{modes.prompt()}{memory} Current local time: {datetime.now():%A %d %B %Y, %I:%M %p}.",

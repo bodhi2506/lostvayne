@@ -86,4 +86,8 @@ def _always(request: pytest.FixtureRequest) -> None:
     if os.environ.get("ULTRON_TEST_ALARM"):
         # An app that a test starts wakes the picture model in the background, which then shows up in another test.
         request.getfixturevalue("monkeypatch").setattr("ultron.server.assistant_tools._warm_vision", lambda: None)
+        if "voice_line" not in request.node.nodeid:  # it is opened as soon as somebody talks
+            request.getfixturevalue("monkeypatch").setattr("ultron.voice_line.VoiceLine.warm", lambda self: None)
+        if "fast_lane" not in request.node.name:  # tests with a pretend model mean the ordinary way
+            request.getfixturevalue("monkeypatch").setattr("ultron.server.ultron_brain._is_plain", lambda said: False)
         request.getfixturevalue("network_alarm")
