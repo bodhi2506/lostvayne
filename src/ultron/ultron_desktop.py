@@ -895,6 +895,9 @@ class Ears:
             chunk = stream.read(CHUNK)[0][:, 0]
             if self.app.summon.is_set():
                 self.app.summon.clear()
+                if not self.app.hud_listening and self._held(stream, stt):
+                    pre.clear()
+                    continue
                 if not self.app.hud_listening:
                     stream.skip()
                     self._summoned("the hotkey")
@@ -910,7 +913,7 @@ class Ears:
             if self.app.hud_listening:  # the page has the microphone: awake, but not listening twice
                 self.app.set_state("idle")
                 continue
-            level = float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2)))
+            level = self._level(chunk)
             talking = self._own_voice()
             if talking:
                 pre.clear()  # its own voice must not become the start of your sentence
@@ -992,6 +995,48 @@ class Ears:
                     "speaking" if mouth.speaking else "thinking" if thinking else "follow" if follow else "holding" if holding else "idle"
                 )
 
+    def _level(self, chunk) -> float:
+        level = float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2)))
+        self.app.level = min(1.0, level / 2600)  # the status at the top moves with your voice
+        return level
+
+    def _held(self, stream, stt) -> bool:
+        """The hotkey is kept down: record until it is released. False when it was only tapped."""
+        down, frames = self.app.key_down, []
+        for _ in range(4):  # 0.3 s
+            if not down():
+                return False
+            frames.append(stream.read(CHUNK)[0][:, 0])
+        self.app.mouth.stop()
+        self.app.conversing, self.app.holding, self.turns, self.app.words = True, False, 0, ""
+        self.app.set_state("hearing")
+        start = time.time()
+        while down() and time.time() - start < 60 and self.app.s["listening"]:
+            if ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000:  # Esc: as if nothing had been said
+                log.info("Hold to talk: thrown away with Esc")
+                self.app.set_state("idle")
+                return True
+            chunk = stream.read(CHUNK)[0][:, 0]
+            self._level(chunk)
+            frames.append(chunk)
+        frames += [stream.read(CHUNK)[0][:, 0] for _ in range(2)]  # the last syllable
+        self.app.set_state("thinking")
+        audio = np.concatenate(frames).astype(np.float32) / 32768.0
+        if not self.app.s["listening"] or not is_voice(audio):
+            self.app.set_state("idle")
+            return True
+        self.app.mouth.chime()
+        text = _WAKE_PREFIX.sub("", self._transcribe(stt, audio)).strip()
+        log.info("Heard with the key held: %s", text[:200])
+        self.app.words = text[:120]
+        if text and self._says_hold(text):
+            self._hold()
+        elif text and _STOP.match(text) and not ("cancel" in text.lower() and self._awaited()):
+            self._end("you said stop")
+        elif text and not _HALLUCINATION.match(text) or text and _QUICK.match(text):
+            self._dispatch(text)
+        return True
+
     def _hear(self, stream, stt, frames, noise, wake_word: bool) -> None:
         s = self.app.s
         start = last_voice = time.time()
@@ -1009,9 +1054,7 @@ class Ears:
                 return  # called again: the loop answers
             chunk = stream.read(CHUNK)[0][:, 0]
             frames.append(chunk)
-            if float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2))) > max(
-                noise * 2.5, 260
-            ):
+            if self._level(chunk) > max(noise * 2.5, 260):
                 if early is not None and early.done() and early.result()[0]:
                     known = (early.result()[0], upto)
                 last_voice, voiced, early = time.time(), True, None  # still talking
@@ -1038,6 +1081,7 @@ class Ears:
         log.info("Speech to text: %.1fs after the pause", time.time() - ended)
         text = _WAKE_PREFIX.sub("", text).strip()
         log.info("Heard: %s", text[:200])
+        self.app.words = text[:120]
         if not text or (_HALLUCINATION.match(text) and not (_QUICK.match(text) and self._awaited())):
             if wake_word:
                 self.app.mouth.say("Yes, sir?")
@@ -1419,6 +1463,8 @@ class UltronApp:
         self.holding = False  # "wait a sec"
         self.held: tuple[str, float] = ("", 0.0)  # the question that was interrupted, and when
         self.summon = threading.Event()  # set by the hotkey
+        self.hot = 0  # the key of the hotkey
+        self.level, self.words = 0.0, ""  # for the status at the top: how loud you are, and what was understood
         self.state = ""
         self.icon = None
         self.done = False
@@ -1513,6 +1559,15 @@ class UltronApp:
 
         threading.Thread(target=tell, daemon=True).start()
 
+    def key_down(self) -> bool:
+        """Is the hotkey still held? Ctrl, Alt and the key itself."""
+        held = ctypes.windll.user32.GetAsyncKeyState
+        return bool(self.hot) and all(held(k) & 0x8000 for k in (0x11, 0x12, self.hot))
+
+    def asked(self) -> bool:
+        """Lostvayne has asked something and waits for a yes or a no."""
+        return self.conversing and not self.mouth.speaking and time.time() - self.mouth.last_spoke < 12 and self.ears._awaited()
+
     def _hotkey(self) -> None:
         """Ctrl+Alt+Space (or L, or J), from any app, is the same as saying the name."""
         from ctypes import wintypes
@@ -1520,7 +1575,8 @@ class UltronApp:
         user32 = ctypes.windll.user32
         for name, key in (("Space", 0x20), ("L", 0x4C), ("J", 0x4A)):  # first one no other app uses
             if user32.RegisterHotKey(None, 1, 0x4000 | 0x0002 | 0x0001, key):
-                log.info("Hotkey: Ctrl+Alt+%s", name)
+                log.info("Hotkey: Ctrl+Alt+%s (tap it, or hold it while you speak)", name)
+                self.hot = key
                 break
         else:
             log.warning("Every hotkey is taken by another app")
@@ -1619,6 +1675,19 @@ class UltronApp:
             Widget(self).run()
 
 
+def forget_words(path: Path, days: int = 7) -> None:
+    """What was overheard helps to find a fault, for a week. After that the log keeps only what the app did."""
+    old = time.strftime("%Y-%m-%d", time.localtime(time.time() - days * 86400))
+    spoken = re.compile(r"^(\d{4}-\d\d-\d\d) .*?: (?:Heard|Wake check|Answer|Not for me|Heard with the key held): ")
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+        kept = [x for x in lines if not ((m := spoken.match(x)) and m[1] < old)]
+        if len(kept) < len(lines):
+            path.write_text("".join(kept), encoding="utf-8")
+    except OSError:
+        pass  # another time
+
+
 def main() -> None:
     HOME_DIR.mkdir(exist_ok=True)
     logging.basicConfig(
@@ -1634,6 +1703,7 @@ def main() -> None:
             open_hud()
             time.sleep(3)
         return
+    forget_words(HOME_DIR / "desktop.log")
     try:  # draw the orb at real pixels (sharp) instead of letting Windows stretch it
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
     except Exception:
