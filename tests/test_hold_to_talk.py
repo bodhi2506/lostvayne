@@ -9,6 +9,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from ultron.circle import Circle
+
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 
 
@@ -27,7 +29,7 @@ def ears(monkeypatch):
 
     said, states = [], []
     mouth = SimpleNamespace(stop=lambda: said.append("quiet"), chime=lambda: None, recent="", voiced="", last_spoke=0.0, speaking=False)
-    app = SimpleNamespace(s={"listening": True}, mouth=mouth, conversing=False, holding=True, set_state=states.append, level=0.0, words="", release=10)
+    app = SimpleNamespace(s={"listening": True}, mouth=mouth, conversing=False, holding=True, set_state=states.append, level=0.0, words="", release=10, circle=Circle())
     e = d.Ears.__new__(d.Ears)
     e.app, e.turns = app, 5
     e._dispatch = lambda text, keep=False: said.append(text)

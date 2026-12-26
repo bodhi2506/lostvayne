@@ -404,11 +404,16 @@ class DragonWidget:
         self.menu.add_checkbutton(label="Show the name", variable=self.show_name, command=self._name)
         self.show_pill = tk.BooleanVar(value=app.s.get("pill", True))
         self.menu.add_checkbutton(label="Show the status at the top", variable=self.show_pill, command=self._pill)
+        self.can_circle = tk.BooleanVar(value=app.s.get("circle", False))
+        self.menu.add_checkbutton(label="Circle to ask (a demo: hold Ctrl+Alt+Space and circle a button)", variable=self.can_circle, command=self._pill)
         self.menu.add_separator()
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
         from ultron.pill import Pill
 
         self.pill = Pill(app, self.root, self.scale)
+        from ultron.marks import Marks
+
+        self.marks = Marks(app, self.root)
         self.win.bind("<ButtonPress-1>", self._down)
         self.win.bind("<B1-Motion>", self._drag)
         self.win.bind("<ButtonRelease-1>", self._up)
@@ -475,7 +480,7 @@ class DragonWidget:
         self.save(self.app.s)
 
     def _pill(self) -> None:
-        self.app.s["pill"] = self.show_pill.get()
+        self.app.s["pill"], self.app.s["circle"] = self.show_pill.get(), self.can_circle.get()
         self.save(self.app.s)
 
     def _name(self) -> None:
@@ -548,6 +553,7 @@ class DragonWidget:
             log.exception("Showing the dragon failed")
         try:
             self.pill.step()
+            self.marks.step()
         except Exception:
             log.exception("Showing the status failed")
         self.root.after(50, self._frame)  # the speed the frames were filmed at

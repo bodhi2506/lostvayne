@@ -45,7 +45,7 @@ from ultron.safe_file import read_json, write_json
 from ultron import turn
 from ultron.open_ear import Microphone, is_voice, join_tail
 from ultron.speech_learn import Learner, call_me
-from ultron.ultron_voice import PRIVATE
+from ultron.ultron_voice import PRIVATE, private
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME_DIR = get_config_dir()
@@ -1008,12 +1008,16 @@ class Ears:
                 return False
             frames.append(stream.read(CHUNK)[0][:, 0])
         self.app.mouth.stop()
+        circles = self.app.s.get("circle", False)
+        if circles:
+            self.app.circle.follow(down)
         self.app.conversing, self.app.holding, self.turns, self.app.words = True, False, 0, ""
         self.app.set_state("hearing")
         start = time.time()
         while down() and time.time() - start < 60 and self.app.s["listening"]:
             if ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000:  # Esc: as if nothing had been said
                 log.info("Hold to talk: thrown away with Esc")
+                self.app.circle.clear()
                 self.app.set_state("idle")
                 return True
             chunk = stream.read(CHUNK)[0][:, 0]
@@ -1022,6 +1026,14 @@ class Ears:
         frames += [stream.read(CHUNK)[0][:, 0] for _ in range(2)]  # the last syllable
         self.app.set_state("thinking")
         audio = np.concatenate(frames).astype(np.float32) / 32768.0
+        if circles and self.app.circle.trace is not None and self.app.circle.trace.is_loop:
+            # What was circled and asked stays here: no model, no log, and nothing is done but describing it.
+            asked = _WAKE_PREFIX.sub("", self._transcribe(stt, audio)).strip() if self.app.s["listening"] and is_voice(audio) else ""
+            if answer := self.app.circle.finish(asked):
+                self.app.mouth.say(private(answer.text))
+            self.app.set_state("idle")
+            return True
+        self.app.circle.clear()
         if not self.app.s["listening"] or not is_voice(audio):
             self.app.set_state("idle")
             return True
@@ -1464,6 +1476,9 @@ class UltronApp:
         self.held: tuple[str, float] = ("", 0.0)  # the question that was interrupted, and when
         self.summon = threading.Event()  # set by the hotkey
         self.hot = 0  # the key of the hotkey
+        from ultron.circle import Circle
+
+        self.circle = Circle()  # used only when it was switched on in the widget's menu
         self.level, self.words = 0.0, ""  # for the status at the top: how loud you are, and what was understood
         self.state = ""
         self.icon = None

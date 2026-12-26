@@ -91,7 +91,7 @@ def order(said: str) -> dict[str, str] | None:
     for pattern in _ORDER:
         if m := pattern.match(text):
             kind = (m["kind"] or "").lower()
-            name = re.sub(rf"^(?:(?:the|my|a|an)\s+)|\s+(?:please|for me|on my (?:pc|computer|laptop)|in (?:the|my) (?:work )?folder)$", "", m["name"].strip(" .,\"'"), flags=re.I)
+            name = re.sub(r"^(?:(?:the|my|a|an)\s+)|\s+(?:please|for me|on my (?:pc|computer|laptop)|in (?:the|my) (?:work )?folder)$", "", m["name"].strip(" .,\"'"), flags=re.I)
             return {"name": name, "kind": kind if kind in KINDS else kind.rstrip("s")}
     return None
 
