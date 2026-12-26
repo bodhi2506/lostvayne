@@ -45,6 +45,7 @@ from ultron.safe_file import read_json, write_json
 from ultron import turn
 from ultron.open_ear import Microphone, is_voice, join_tail
 from ultron.circle import wanted
+from ultron.hold_keys import HoldKeys
 from ultron.speech_learn import Learner, call_me
 from ultron.ultron_voice import PRIVATE, private
 
@@ -588,6 +589,7 @@ class Brain:
 
     asked = ""  # the question being answered
     last = ""  # the last answer
+    at = 0.0  # when it was given
 
     def _ask(self, text: str) -> str:
         self.asked = text
@@ -640,7 +642,7 @@ class Brain:
         timer.cancel()
         if gen == self.mouth.gen:
             self.mouth.say(_persona(pending))
-        self.last = _persona(full.strip())  # for the notch
+        self.last, self.at = _persona(full.strip()), time.time()  # for the notch
         # History goes back to the cloud, so it keeps "my creator" (no name).
         self.history.append({"role": "assistant", "content": full.strip()})
         return full
@@ -750,6 +752,9 @@ class Ears:
         self.app.mouth.recent = ""  # a question of the last answer is settled now
         if not keep:
             self.app.mouth.drop()  # one answer at a time: an older one still being made is no longer wanted
+        if self.app.s.get("circle") and self.app.circle.later(text, self.app.brain.at):
+            self.app.circle.recall(text, lambda t: self.app.mouth.say(private(t)))  # about something marked: it stays on this PC
+            return
         if self.app.s.get("circle") and (name := wanted(text)):
             # Pointing stays on this PC: Windows says where the button is, and no model is asked.
             self.app.set_state("thinking")
@@ -873,7 +878,9 @@ class Ears:
             self.restart.clear()
             while not self.app.s["listening"]:  # muted: the microphone stays closed, Windows shows it unused
                 self.app.set_state("paused")
-                time.sleep(0.15)
+                if self.app.keys.active and self.app.ears_open():
+                    self._only_now(stt)
+                time.sleep(0.03)
             dev = pick_mic(self.app.s["mic"])
             try:
                 with sd.InputStream(
@@ -897,6 +904,17 @@ class Ears:
                 self.app.set_state("error")
                 time.sleep(5)
 
+    def _only_now(self, stt) -> None:
+        """Muted, but the keys may open the microphone (the user has switched that on): for as long as they are held."""
+        import sounddevice as sd
+
+        try:
+            with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=CHUNK, device=pick_mic(self.app.s["mic"])) as stream:
+                with Microphone(stream, CHUNK, self._own_voice, lambda: None) as mic:
+                    self._held(mic, stt)
+        except Exception:
+            log.warning("The microphone could not be opened for the held keys", exc_info=True)
+
     def _own_voice(self) -> bool:
         mouth = self.app.mouth
         return mouth.speaking or time.time() - mouth.last_spoke < ECHO_S
@@ -909,7 +927,7 @@ class Ears:
     def _checked(self, job) -> bool:
         """Waits for the writing down, but not when somebody claps meanwhile."""
         while not job.done():
-            if self.clapped.wait(0.02):
+            if self.clapped.wait(0.02) or self.app.keys.active:
                 return False
         return job.result()
 
@@ -923,6 +941,11 @@ class Ears:
         misses = 0  # sounds in a row that were not for it: music, or people talking
         while not self.restart.is_set():
             chunk = stream.read(CHUNK)[0][:, 0]
+            if self.app.keys.active:  # at once, whatever it was doing; the first syllable is in the last pieces
+                self.app.summon.clear()
+                self._held(stream, stt, [*list(pre)[-2:], chunk])
+                pre.clear()
+                continue
             if self.app.summon.is_set():
                 self.app.summon.clear()
                 if not self.app.hud_listening and self._held(stream, stt):
@@ -947,7 +970,7 @@ class Ears:
             talking = self._own_voice()
             if talking:
                 pre.clear()  # its own voice must not become the start of your sentence
-            thinking = self.app.brain.busy
+            thinking = self.app.brain.busy or self.app.circle.busy
             holding = self.app.holding
             follow = (
                 not talking
@@ -965,7 +988,7 @@ class Ears:
                 frames, quiet, peak, over, tail = [chunk], 0, level, talking, not mouth.speaking
                 # Up to 1.6 s, or until 0.48 s of silence. Staying in needs a lower bar than
                 # getting in: a quiet laptop mic dips below the trigger level mid-word.
-                while len(frames) < (12 if over else 20) and quiet < 6:
+                while len(frames) < (12 if over else 20) and quiet < 6 and not self.app.keys.active:
                     c = stream.read(CHUNK)[0][:, 0]
                     frames.append(c)
                     lv = float(np.sqrt(np.mean(c.astype(np.float32) ** 2)))
@@ -1030,41 +1053,46 @@ class Ears:
         self.app.level = min(1.0, level / 2600)  # the status at the top moves with your voice
         return level
 
-    def _held(self, stream, stt) -> bool:
-        """The hotkey is kept down: record until it is released. False when it was only tapped."""
-        down, frames = self.app.key_down, []
-        for _ in range(4):  # 0.3 s
-            if not down():
-                return False
-            frames.append(stream.read(CHUNK)[0][:, 0])
+    def _held(self, stream, stt, before: list | None = None) -> bool:
+        """The keys are kept down: record until they are released. False when Ctrl+Alt+Space was only tapped."""
+        keys, down, frames = self.app.keys, self.app.key_down, list(before or [])
+        if not keys.active:
+            for _ in range(4):  # 0.3 s
+                if not down():
+                    return False
+                frames.append(stream.read(CHUNK)[0][:, 0])
+        elif hasattr(stream, "since"):  # what was said while it was still busy with something else counts from the moment of the press
+            stream.since(time.time() - 0.5)
         self.app.mouth.stop()
+        self.app.keep_page_out()
         circles = self.app.s.get("circle", False)
         if circles:
             self.app.circle.follow(down)
         self.app.conversing, self.app.holding, self.turns, self.app.words = True, False, 0, ""
         self.app.set_state("hearing")
         start = time.time()
-        while down() and time.time() - start < 60 and self.app.s["listening"]:
+        while down() and time.time() - start < 60 and self.app.ears_open():
             if ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000:  # Esc: as if nothing had been said
-                log.info("Hold to talk: thrown away with Esc")
-                self.app.circle.clear()
-                self.app.set_state("idle")
-                return True
+                return self._thrown_away("Esc")
             chunk = stream.read(CHUNK)[0][:, 0]
             self._level(chunk)
             frames.append(chunk)
+        if keys.spoiled:
+            return self._thrown_away("another key: it was a shortcut")
         frames += [stream.read(CHUNK)[0][:, 0] for _ in range(2)]  # the last syllable
         self.app.set_state("thinking")
         audio = np.concatenate(frames).astype(np.float32) / 32768.0
-        if circles and self.app.circle.trace is not None and self.app.circle.trace.is_loop:
-            # What was circled and asked stays here: no model, no log, and nothing is done but describing it.
-            asked = _WAKE_PREFIX.sub("", self._transcribe(stt, audio)).strip() if self.app.s["listening"] and is_voice(audio) else ""
-            if answer := self.app.circle.finish(asked):
-                self.app.mouth.say(private(answer.text))
+        spoke = self.app.ears_open() and is_voice(audio)
+        if circles and self.app.circle.drawn:
+            # What is marked, and what is asked about it, stays here: no cloud model, no log.
+            self.app.circle.look()  # already now, while the question is written down
+            asked = _WAKE_PREFIX.sub("", self._transcribe(stt, audio)).strip() if spoke else ""
+            self.app.words = asked[:120]
+            self.app.circle.answer_to(asked, lambda text: self.app.mouth.say(private(text)))
             self.app.set_state("idle")
             return True
         self.app.circle.clear()
-        if not self.app.s["listening"] or not is_voice(audio):
+        if not spoke:
             self.app.set_state("idle")
             return True
         self.app.mouth.chime()
@@ -1077,6 +1105,12 @@ class Ears:
             self._end("you said stop")
         elif text and not _HALLUCINATION.match(text) or text and _QUICK.match(text):
             self._dispatch(text)
+        return True
+
+    def _thrown_away(self, why: str) -> bool:
+        log.info("Hold to talk: thrown away (%s)", why)
+        self.app.circle.clear()
+        self.app.set_state("idle")
         return True
 
     def _hear(self, stream, stt, frames, noise, wake_word: bool) -> None:
@@ -1092,7 +1126,7 @@ class Ears:
         while time.time() - start < 25:
             if not s["listening"]:
                 return  # muted in the middle of a sentence
-            if self.clapped.is_set():
+            if self.clapped.is_set() or self.app.keys.active:
                 return  # called again: the loop answers
             chunk = stream.read(CHUNK)[0][:, 0]
             frames.append(chunk)
@@ -1509,6 +1543,8 @@ class UltronApp:
         from ultron.circle import Circle
 
         self.circle = Circle()  # used only when it was switched on in the widget's menu
+        self.keys = HoldKeys(self._keys_held)  # Ctrl+Alt
+        self.hint: tuple[str, str, float] = ("", "", 0.0)  # a title, a line, and until when the notch shows them
         self.level, self.words = 0.0, ""  # for the status at the top: how loud you are, and what was understood
         self.state = ""
         self.icon = None
@@ -1607,7 +1643,36 @@ class UltronApp:
     def key_down(self) -> bool:
         """Is the hotkey still held? Ctrl, Alt and the key itself."""
         held = ctypes.windll.user32.GetAsyncKeyState
-        return bool(self.hot) and all(held(k) & 0x8000 for k in (0x11, 0x12, self.hot))
+        return self.keys.active or (bool(self.hot) and all(held(k) & 0x8000 for k in (0x11, 0x12, self.hot)))
+
+    def ears_open(self) -> bool:
+        """May the microphone be used now? Muted means no, unless the user lets the held keys open it."""
+        return bool(self.s["listening"] or (self.s.get("hold_only") and self.keys.active))
+
+    def _keys_held(self) -> None:
+        """The very moment Ctrl+Alt is held: it shows at once, before a word is spoken."""
+        if self.ears_open():
+            self.set_state("hearing")
+        else:
+            self.hint = ("Muted", "Ctrl+Alt+M opens the microphone.", time.time() + 2.2)
+
+    def keep_page_out(self) -> None:
+        """The open window has ears of its own. While the keys are held, and until it is answered, only one of the two listens."""
+        if not self.hud_listening:
+            return
+
+        def tell() -> None:
+            quiet_since = 0.0
+            while not quiet_since or time.time() - quiet_since < 1.0:
+                try:
+                    _HTTP.post(f"{API}/v1/ultron/hold", params={"seconds": 3}, timeout=3)
+                except Exception:
+                    return
+                busy = self.key_down() or self.brain.busy or self.circle.busy or self.mouth.speaking or self.state in ("hearing", "thinking")
+                quiet_since = 0.0 if busy else quiet_since or time.time()
+                time.sleep(0.8)
+
+        threading.Thread(target=tell, daemon=True, name="ultron-one-ear").start()
 
     @property
     def said(self) -> str:
@@ -1625,7 +1690,7 @@ class UltronApp:
         for name, key in (("Space", 0x20), ("L", 0x4C), ("J", 0x4A)):  # first one no other app uses
             if user32.RegisterHotKey(None, 1, 0x4000 | 0x0002 | 0x0001, key):
                 log.info("Hotkey: Ctrl+Alt+%s (tap it, or hold it while you speak)", name)
-                self.hot = key
+                self.hot = self.keys.also = key
                 break
         else:
             log.warning("Every hotkey is taken by another app")
@@ -1705,6 +1770,8 @@ class UltronApp:
         threading.Thread(target=self._events, daemon=True, name="ultron-events").start()
         threading.Thread(target=self.ears.run, daemon=True, name="ultron-ears").start()
         threading.Thread(target=self._hotkey, daemon=True, name="ultron-hotkey").start()
+        if self.s.get("ctrl_alt", True):
+            self.keys.start()
 
     def run(self) -> None:
         import pystray

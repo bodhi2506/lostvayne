@@ -71,6 +71,8 @@ class Glass:
             ctypes.cast(bits, ctypes.POINTER(ctypes.c_ubyte)), (h, w, 4)
         )
 
+    spot: tuple[int, int, int, int] | None = None  # the part that patch() has filled
+
     def close(self) -> None:
         self.g.DeleteDC(self.dc)
         self.g.DeleteObject(self.bmp)
@@ -81,7 +83,24 @@ class Glass:
         want = 0x80000 | 0x80 | 0x08000000  # layered, no taskbar button, never takes the keyboard from your work
         if style & want != want:  # Tk resets this at times
             self.u.SetWindowLongW(self.hwnd, -20, style | want)
-        self.px[...] = rgba[..., (2, 1, 0, 3)]
+        self.px[..., :3], self.px[..., 3] = rgba[..., 2::-1], rgba[..., 3]
+        self.spot = None
+        return self._update(alpha)
+
+    def patch(self, rgba: np.ndarray, left: int, top: int) -> bool:
+        """Only this part of an otherwise empty window: what moves is drawn without touching the rest of a whole screen."""
+        old = self.spot
+        if old is None:
+            self.px[...] = 0
+        else:
+            self.px[old[1] : old[3], old[0] : old[2]] = 0
+        h, w = min(rgba.shape[0], self.h - top), min(rgba.shape[1], self.w - left)
+        self.px[top : top + h, left : left + w, :3] = rgba[:h, :w, 2::-1]
+        self.px[top : top + h, left : left + w, 3] = rgba[:h, :w, 3]
+        self.spot = (left, top, left + w, top + h)
+        return self._update(1.0)
+
+    def _update(self, alpha: float) -> bool:
         size, origin = (ctypes.c_long * 2)(self.w, self.h), (ctypes.c_long * 2)(0, 0)
         blend = _Blend(0, 0, int(alpha * 255), 1)
         return bool(
@@ -404,8 +423,10 @@ class DragonWidget:
         self.menu.add_checkbutton(label="Show the name", variable=self.show_name, command=self._name)
         self.show_pill = tk.BooleanVar(value=app.s.get("pill", True))
         self.menu.add_checkbutton(label="Show the live notch at the top", variable=self.show_pill, command=self._pill)
+        self.while_muted = tk.BooleanVar(value=app.s.get("hold_only", False))
+        self.menu.add_checkbutton(label="Holding Ctrl+Alt also works while muted", variable=self.while_muted, command=self._pill)
         self.can_circle = tk.BooleanVar(value=app.s.get("circle", False))
-        self.menu.add_checkbutton(label="Point and circle (a demo: \"Show me the Save button\", or circle it with Ctrl+Alt+Space held)", variable=self.can_circle, command=self._pill)
+        self.menu.add_checkbutton(label="Mark and point (hold Ctrl+Alt and draw around anything, or say \"Show me the Save button\")", variable=self.can_circle, command=self._pill)
         self.menu.add_separator()
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
         from ultron.notch import Notch
@@ -420,6 +441,7 @@ class DragonWidget:
         self.win.bind("<Button-3>", self._open_menu)
         self.win.bind("<MouseWheel>", lambda e: self.resize(self.app.s.get("orb_size", 150) * (1.12 if e.delta > 0 else 1 / 1.12)))
         self._frame()
+        self._draw_marks()
 
     def _fill_modes(self) -> None:
         """Again every time the menu opens: the user may have made a mode, or removed it, on the page."""
@@ -480,7 +502,7 @@ class DragonWidget:
         self.save(self.app.s)
 
     def _pill(self) -> None:
-        self.app.s["pill"], self.app.s["circle"] = self.show_pill.get(), self.can_circle.get()
+        self.app.s["pill"], self.app.s["circle"], self.app.s["hold_only"] = self.show_pill.get(), self.can_circle.get(), self.while_muted.get()
         self.save(self.app.s)
 
     def _name(self) -> None:
@@ -553,10 +575,19 @@ class DragonWidget:
             log.exception("Showing the dragon failed")
         try:
             self.notch.step()
-            self.marks.step()
         except Exception:
             log.exception("Showing the status failed")
         self.root.after(50, self._frame)  # the speed the frames were filmed at
+
+    def _draw_marks(self) -> None:
+        """In a beat of its own, because a drawn line has to follow the hand."""
+        if self.app.done:
+            return
+        try:
+            self.marks.step()
+        except Exception:
+            log.exception("Showing the marks failed")
+        self.root.after(14 if self.marks.quick else 60, self._draw_marks)
 
     def _show(self) -> None:
         visible = self.app.s.get("widget", True)

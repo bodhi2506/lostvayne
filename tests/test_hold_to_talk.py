@@ -29,7 +29,8 @@ def ears(monkeypatch):
 
     said, states = [], []
     mouth = SimpleNamespace(stop=lambda: said.append("quiet"), chime=lambda: None, recent="", voiced="", last_spoke=0.0, speaking=False)
-    app = SimpleNamespace(s={"listening": True}, mouth=mouth, conversing=False, holding=True, set_state=states.append, level=0.0, words="", release=10, circle=Circle())
+    app = SimpleNamespace(s={"listening": True}, mouth=mouth, conversing=False, holding=True, set_state=states.append, level=0.0, words="", release=10, circle=Circle(), keep_page_out=lambda: None, keys=SimpleNamespace(active=False, spoiled=False))
+    app.ears_open = lambda: app.s["listening"]
     e = d.Ears.__new__(d.Ears)
     e.app, e.turns = app, 5
     e._dispatch = lambda text, keep=False: said.append(text)
@@ -49,6 +50,19 @@ def test_what_is_said_while_the_key_is_down_is_the_question(ears):
     assert ears.said == ["quiet", 12, "What is the time?"], "all of it, and a little more for the last syllable"
     assert ears.states == ["hearing", "thinking"] and ears.app.conversing and not ears.app.holding and ears.turns == 0
     assert ears.app.level > 0.9 and ears.app.words == "What is the time?"
+
+
+def test_ctrl_alt_starts_at_once_with_the_first_syllable(ears):
+    import numpy as np
+
+    ears.app.keys.active = True
+    first = [np.full(1280, 900, np.int16)] * 3
+    assert ears._held(ears.stream, None, first) and ears.said == ["quiet", 3 + 10 + 2, "What is the time?"]
+
+
+def test_a_shortcut_with_ctrl_alt_is_thrown_away(ears):
+    ears.app.keys.active = ears.app.keys.spoiled = True
+    assert ears._held(ears.stream, None) and ears.said == ["quiet"] and ears.states[-1] == "idle"
 
 
 def test_a_tap_is_still_only_a_call(ears):

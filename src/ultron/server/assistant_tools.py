@@ -210,6 +210,13 @@ def mic_muted() -> bool:
     return bool(_MIC["muted"] if _MIC["want"] is None else _MIC["want"])
 
 
+_HOLD = {"until": 0.0}  # while Ctrl+Alt is held and answered, the desktop app listens and the open page does not
+
+
+def page_waits() -> bool:
+    return time.time() < _HOLD["until"]
+
+
 def push_event(kind: str, text: str) -> None:
     _EVENTS.append({"kind": kind, "text": text, "ts": time.time()})
 

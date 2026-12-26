@@ -195,6 +195,12 @@ class Microphone:
             if not (own and time.time() - at > STALE_S):
                 return x[:, None], False
 
+    def since(self, moment: float) -> None:
+        """Forget what was in the room before this moment (time.time())."""
+        with self.news:
+            while self.waiting and self.waiting[0][0] < moment:
+                self.waiting.popleft()
+
     def skip(self) -> None:
         """Forget what has not been heard yet."""
         with self.news:

@@ -204,6 +204,9 @@ class Notch:
         if launch is not None and not launch.over and not self.open:
             text = launch.text if not launch.ready else "Tuning my own ears. In the window you can speak already."
             return View("text", "starting", "Waking up" if not launch.ready else "Nearly there", (text,), **base)
+        title, line, until = getattr(a, "hint", ("", "", 0.0))
+        if time.time() < until and not self.open:
+            return View("text", "", title, (line,), **base)
         state = "waiting" if asked else a.state if a.state in LABELS else ""
         heard, says = _plain(getattr(a, "words", "")), _plain(getattr(getattr(a, "mouth", None), "now", ""))
         if self.open:

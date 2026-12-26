@@ -1013,8 +1013,10 @@ async def transcribe_speech(request: Request):
     filename = getattr(audio_file, "filename", "audio.wav")
     ext = filename.rsplit(".", 1)[-1] if "." in filename else "wav"
 
-    from ultron.server.assistant_tools import mic_muted
+    from ultron.server.assistant_tools import mic_muted, page_waits
 
+    if page_waits():  # said with Ctrl+Alt held: the desktop app has it, and two answers would be one too many
+        return {"text": "", "language": "en", "confidence": None, "duration_seconds": 0.0, "finished": True}
     if mic_muted():  # muted from the widget or by hotkey: what is still on its way is not listened to
         return {"text": "", "language": "en", "confidence": None, "duration_seconds": 0.0, "finished": True}
     try:

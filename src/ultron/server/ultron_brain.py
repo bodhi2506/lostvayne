@@ -1682,9 +1682,21 @@ def ultron_events(
         "events": assistant_tools.pop_events() if take else [],
         "hud_listening": _time.time() - assistant_tools._HUD_LISTENING["at"] < 8,
         "muted": assistant_tools.mic_muted(),
-        "mode": {k: modes.current()[k] for k in ("name", "accent")},
+        "mode": {k: modes.current().get(k, "") for k in ("name", "accent", "beast", "title", "label")},
         "mute": mic["want"],
     }
+
+
+@ultron_router.post("/v1/ultron/hold")
+def ultron_hold(request: Request, seconds: float = 3.0) -> dict[str, bool]:
+    """The desktop app listens to a held key, or answers it: the open page keeps out of it for this long."""
+    _check(request)
+    import time as _time
+
+    from ultron.server import assistant_tools
+
+    assistant_tools._HOLD["until"] = _time.time() + min(20.0, max(0.0, seconds))
+    return {"ok": True}
 
 
 class _ContextRequest(BaseModel):
