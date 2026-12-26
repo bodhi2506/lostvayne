@@ -4,7 +4,7 @@
  */
 import { hueMatrix, hueOf } from './look';
 
-export type Drawn = 'wrath' | 'envy';
+export type Drawn = 'wrath' | 'envy' | 'greed';
 type Part = readonly [x: number, y: number, rx: number, ry: number, how: number];
 export type Figure = { who: string; aspect: number; loose: readonly Part[]; marks?: { eye: readonly [number, number] } }; // marks: always in its battle form
 
@@ -16,6 +16,10 @@ export const FIGURES: Record<Drawn, Figure> = {
   envy: {
     who: 'The Warden of the Hammer', aspect: 989 / 1880,
     loose: [[0.74, 0.33, 0.1, 0.16, 0.45], [0.9, 0.72, 0.16, 0.17, 1], [0.36, 0.68, 0.09, 0.12, 0.45], [0.66, 0.85, 0.14, 0.07, 0.6], [0.33, 0.11, 0.12, 0.07, 0.55]],
+  },
+  greed: {
+    who: 'The Warden of the Staff', aspect: 0.632,
+    loose: [[0.88, 0.72, 0.18, 0.17, 1], [0.24, 0.76, 0.13, 0.13, 0.8], [0.2, 0.37, 0.13, 0.1, 0.7], [0.37, 0.19, 0.1, 0.07, 0.3], [0.62, 0.17, 0.12, 0.08, 0.3], [0.5, 0.05, 0.11, 0.045, 0.3]],
   },
 };
 

@@ -73,5 +73,12 @@ The dragon, the sky, the seals and the music are made by code in this repository
 characters: the drawings were made with Canva's image generator from our own description and then cut out and coloured by `scripts/cut_art.py`.
 The ideas behind it are in [docs/design-notes.md](docs/design-notes.md).
 
+The Warden of the Staff was drawn with [Qwen-Image](https://huggingface.co/Qwen/Qwen-Image) (Apache-2.0), also from our own description.
+
+The seven sins with their beasts, and the kind of weapon each one carries, are inspired by *The Seven Deadly Sins* (Nanatsu no Taizai) by Nakaba
+Suzuki, published by Kodansha: Wrath by Meliodas in his Assault Mode, Envy by Diane, Greed by Ban, Sloth by King, Lust by Gowther, Gluttony by
+Merlin, Pride by Escanor ([fan wiki](https://nanatsu-no-taizai.fandom.com/wiki/Characters)). Our figures and seals are drawings of our own and
+show none of these characters.
+
 The name and the theme are a tribute to *The Seven Deadly Sins* by Nakaba Suzuki. This is an unofficial fan project, not affiliated
 with or endorsed by its rights holders, by Stanford University, or by the authors of the projects above.

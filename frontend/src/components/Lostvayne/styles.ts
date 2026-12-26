@@ -21,7 +21,8 @@ export const CSS = `
 /* the figure of the sin that is on (Figure.tsx). It stands on the lower edge, behind the panel of the PC */
 .lv-figure{position:absolute;right:clamp(0px,2.5vw,60px);bottom:-8%;height:97%;animation:lv-stand .9s var(--out) both}
 .lv-figure-envy{right:clamp(30px,6vw,130px);bottom:-9%;height:95%}
-@media (min-width:1600px){.lv-figure{right:-3.5vw}.lv-figure-envy{right:3vw}}
+.lv-figure-greed{right:clamp(10px,3.5vw,90px);bottom:-9%;height:95%}
+@media (min-width:1600px){.lv-figure{right:-3.5vw}.lv-figure-envy,.lv-figure-greed{right:3vw}}
 .lv-figure canvas{position:absolute;left:var(--room);top:-12.5%;width:125%;height:125%}
 .lv-figure img{width:100%;height:100%;object-fit:contain}
 @keyframes lv-stand{from{translate:26px 0}}

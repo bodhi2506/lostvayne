@@ -34,7 +34,7 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - `circle.py` + `marks.py` + `screen_text.py`: outlines (`Trace.kind`), off by default (`circle` in desktop.json). Windows' text recognition through
   `read_screen.ps1` (stdin, nothing on the disk), questions to Ollama on this PC only (`_here`). `Circle.kept`: the marks, in memory. Never logged.
 - Page: `Figure.tsx` + `lib/figure.ts` (one drawing warped in WebGL, marks of the battle form from `<sin>-marks.webp`), made by `scripts/make_figures.py`.
-  Greed, Sloth, Lust, Gluttony and Pride have no drawing yet: descriptions in `assets/art/figures/README.md`. Our own designs, never the manga's characters.
+  Sloth, Lust, Gluttony and Pride have no drawing yet: `scripts/draw_figures.py` (needs the user's key in `env/huggingface.env`, never print it), then CUTS and FIGURES. Our own designs, never the manga's characters.
 - `suggest.py`: the list on the page, from the kept talks (`context/conversations`), without a model. Tests against the running app end up in these talks: take them out.
 - `motion.py`: the spring and the precise clock (`fine`) for the notch, the sword and the marks; each has its own beat (`DragonWidget._beat`).
 - `speaker.py`: the only place that opens or closes sound. PortAudio dies (0xc0000374) when two threads close the same stream; `sd.wait()` closes it too.

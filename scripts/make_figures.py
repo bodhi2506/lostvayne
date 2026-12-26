@@ -22,6 +22,7 @@ SIZE = {"eyes": (760, 170), "bust": (500, 450), "blade": (360, 420)}
 READY = {"wrath-eyes": (ROOT / "assets/art/eyes.png", (0.5, 0.47, 0.98))}  # drawn in ink already: middle x, middle y, width, as shares of its width
 CUTS = {
     "wrath": {"eyes": (0.300, 0.0925, 0.135), "bust": (0.330, 0.150, 0.330), "blade": (0.215, 0.555, 0.300)},
+    "greed": {"eyes": (0.306, 0.094, 0.118), "bust": (0.325, 0.150, 0.300), "blade": (0.545, 0.085, 0.230)},
     "envy": {"eyes": (0.3185, 0.0640, 0.105), "bust": (0.300, 0.140, 0.260), "blade": (0.130, 0.875, 0.250)},
 }
 
