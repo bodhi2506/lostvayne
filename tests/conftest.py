@@ -99,6 +99,17 @@ def _cleanup_session_test_home():
 
 
 @pytest.fixture(autouse=True)
+def _windows_end_in_their_own_thread(request: pytest.FixtureRequest) -> None:
+    """Tcl aborts the whole process when its interpreter is cleaned up by another thread. The app has one window for
+    its whole life; a test has its own, so it is cleaned up here before a thread of the next test can do it."""
+    yield
+    if any(word in request.node.nodeid for word in ("notch", "side_blade", "circle", "widget")):
+        import gc
+
+        gc.collect()
+
+
+@pytest.fixture(autouse=True)
 def _no_update_check(monkeypatch: pytest.MonkeyPatch) -> None:
     """Never let the CLI's PyPI update-check nag run during tests.
 
