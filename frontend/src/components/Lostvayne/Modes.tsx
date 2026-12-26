@@ -5,13 +5,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import sins from '../../../../src/ultron/orb_frames/sins.json';
 import { authHeaders } from '../../lib/api';
+import type { Mine } from '../../lib/ownPictures';
+import { OwnImage, OwnPictures } from './Own';
 
 export type Mode = {
   name: string; beast: string; title: string; about: string; accent: string; changed: boolean;
   length: 'short' | 'normal' | 'detailed'; manner: string;
   label?: string; // only the mode the user made has a name of its own
+  mine?: Mine; // pictures the user chose, on this PC only
 };
-type All = { current: string; modes: Mode[] };
+type All = { current: string; modes: Mode[]; pictures?: Record<string, Mine> };
 type Change = Partial<Pick<Mode, 'accent' | 'length' | 'manner' | 'label' | 'beast'>>;
 
 const shapeOf = (beast: string): string => {
@@ -21,6 +24,8 @@ const shapeOf = (beast: string): string => {
 export const Beast = ({ beast }: { beast: string }) => (
   <svg viewBox="-56 -56 112 112" aria-hidden="true"><path fillRule="evenodd" d={shapeOf(beast)} /></svg>
 );
+/** The seal of a mode: the user's own mark, or the beast of the sin. */
+export const Seal = ({ m }: { m: Mode }) => (m.mine?.mark ? <OwnImage className="lv-mark" mode={m.name} part="mark" v={m.mine.mark.v} /> : <Beast beast={m.beast} />);
 const upper = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
 export const nameOf = (m: Mode): string => m.label ?? upper(m.name);
 /** The line under the logo. */
@@ -33,8 +38,8 @@ export function useModes(onChange: (m: Mode) => void) {
   const changed = useRef(onChange);
   changed.current = onChange;
 
-  const take = useCallback((d: All) => {
-    const was = known.current;
+  const take = useCallback((all: All) => {
+    const d = { ...all, modes: all.modes.map((m) => ({ ...m, mine: all.pictures?.[m.name] })) }, was = known.current;
     known.current = d.current;
     setAll(d);
     const now = d.modes.find((m) => m.name === d.current);
@@ -59,7 +64,7 @@ export function useModes(onChange: (m: Mode) => void) {
   );
   const news = useCallback((name?: string) => { if (name && name !== known.current) load(); }, [load]);
   useEffect(load, [load]);
-  return { modes: all.modes, mode: all.modes.find((m) => m.name === all.current), send, news };
+  return { modes: all.modes, mode: all.modes.find((m) => m.name === all.current), send, news, take: take as (all: unknown) => void };
 }
 
 /** The seven seals at the top of the page. */
@@ -81,7 +86,7 @@ export function SealPicker({ modes, mode, choose }: { modes: Mode[]; mode?: Mode
           key={m.name} type="button" role="radio" aria-checked={m.name === mode?.name} tabIndex={m.name === mode?.name ? 0 : -1}
           style={{ '--sin': m.accent } as React.CSSProperties} onClick={() => choose(m.name)} aria-label={`${nameOf(m)}: ${m.title}. ${m.about}`}
         >
-          <Beast beast={m.beast} />
+          <Seal m={m} />
           <span className="lv-tip" aria-hidden="true"><b>{nameOf(m)}</b>{m.title}<i>{m.about}</i></span>
         </button>
       ))}
@@ -125,7 +130,7 @@ function Remove({ name, go }: { name: string; go: () => void }) {
 }
 
 /** The part of the settings in which a mode is chosen and changed. */
-export function ModeEditor({ modes, mode, send }: { modes: Mode[]; mode?: Mode; send: ReturnType<typeof useModes>['send'] }) {
+export function ModeEditor({ modes, mode, send, take }: { modes: Mode[]; mode?: Mode } & Pick<ReturnType<typeof useModes>, 'send' | 'take'>) {
   const [manner, setManner] = useState('');
   useEffect(() => setManner(mode?.manner ?? ''), [mode?.name, mode?.manner]);
   if (!mode) return null;
@@ -136,7 +141,7 @@ export function ModeEditor({ modes, mode, send }: { modes: Mode[]; mode?: Mode; 
       <div className="lv-mode-list">
         {modes.map((m) => (
           <button key={m.name} type="button" aria-pressed={m.name === mode.name} style={{ '--sin': m.accent } as React.CSSProperties} onClick={() => void send({ current: m.name })}>
-            <Beast beast={m.beast} />
+            <Seal m={m} />
             <span><b>{nameOf(m)}</b><small>{m.about}</small></span>
           </button>
         ))}
@@ -160,6 +165,7 @@ export function ModeEditor({ modes, mode, send }: { modes: Mode[]; mode?: Mode; 
         How it talks, in your own words
         <textarea rows={4} maxLength={300} value={manner} onChange={(e) => setManner(e.target.value)} onBlur={() => manner.trim() && manner !== mode.manner && void change({ manner })} />
       </label>
+      <OwnPictures mode={mode.name} name={nameOf(mode)} mine={mode.mine} done={take} />
       {mode.changed && <button type="button" className="jv-reset" onClick={() => void send({ name: mode.name, reset: true })}>Give {nameOf(mode)} its own look back</button>}
       {own && <Remove name={nameOf(mode)} go={() => void send({ name: 'own', reset: true })} />}
     </fieldset>

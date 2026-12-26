@@ -11,10 +11,12 @@ import { Companion } from '../components/Lostvayne/Companion';
 import { FindCard, FOUND_LABEL, type Found } from '../components/Lostvayne/FindCard';
 import { VoicePicker } from '../components/Lostvayne/Voices';
 import type { Beast, Mood } from '../lib/pet';
+import { NAMES } from '../lib/marks';
 import { forCloud, PRIVATE } from '../lib/privacy';
-import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
+import { ModeEditor, nameOf, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
 import { Panels } from '../components/Lostvayne/Figure';
 import { type Cut, CutIn, Stage } from '../components/Lostvayne/Stage';
+import { Medallion } from '../components/Lostvayne/Own';
 import { Starters } from '../components/Lostvayne/Starters';
 import { SwitchOff } from '../components/Lostvayne/SwitchOff';
 import { cleanLook, LOOK, type Look, tone, turnOf } from '../lib/look';
@@ -345,7 +347,7 @@ export function UltronPage() {
     else skyRef.current?.strike(power * STORM[storm]);
     setCut(panel);
   }, []);
-  const { modes, mode, send: sendMode, news: modeNews } = useModes((m) => blow({ kind: 'mode', key: Date.now(), mode: m }, 0.8, true));
+  const { modes, mode, send: sendMode, news: modeNews, take: takeModes } = useModes((m) => blow({ kind: 'mode', key: Date.now(), mode: m }, 0.8, true));
   const look = settings.look, turn = turnOf(look.night, mode?.accent ?? '#ff2a1f');
   // What the companion acts out: the same things the dragon shows, in its own way
   const spokeRef = useRef(-Infinity);
@@ -360,6 +362,9 @@ export function UltronPage() {
   nightRef.current = turn;
   const accentRef = useRef('');
   accentRef.current = mode?.accent ?? '';
+  const beast = (mode?.beast ?? 'dragon') as Beast;
+  const beastRef = useRef<Beast>(beast);
+  beastRef.current = beast;
   if (mode) settingsRef.current = { ...settings, replyStyle: mode.length === 'detailed' ? 'detailed' : 'short' }; // the mode decides how much it says
   const skyCanvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -1462,6 +1467,7 @@ export function UltronPage() {
         lastT = t;
         if (dragon) {
           for (const k of [0, 1] as const) eased[k] += (pointer[k] - eased[k]) * Math.min(1, dt * 4);
+          dragon.wear(beastRef.current);
           dragon.render({
             t: t / 1000,
             dt,
@@ -1549,7 +1555,7 @@ export function UltronPage() {
 
       <header className="jv-top">
         <div>
-          <Wordmark key={mode?.name} />
+          <Wordmark key={mode?.name} beast={beast} />
           <p key={sinOf(mode)} className="lv-sin">{sinOf(mode)}</p>
         </div>
         <div className="jv-top-right">
@@ -1577,7 +1583,7 @@ export function UltronPage() {
         </div>
       </header>
 
-      <Stage look={look} turn={turn} mode={mode?.name ?? 'wrath'} accent={accent} battle={battle} live={petLive} />
+      <Stage look={look} turn={turn} mode={mode?.name ?? 'wrath'} mine={mode?.mine?.figure} accent={accent} battle={battle} live={petLive} />
       <canvas ref={skyCanvas} className="lv-sky" aria-hidden="true" />
       <CutIn cut={cut} />
       <main className="jv-stage">
@@ -1585,7 +1591,7 @@ export function UltronPage() {
           <div ref={logRef} className="jv-log-body" aria-live="polite">
             {log.length === 0 && (
               <div className="lv-start">
-                <Panels mode={mode?.name ?? 'wrath'} />
+                <Panels mode={mode?.name ?? 'wrath'} title={mode && nameOf(mode)} mine={mode?.mine?.figure} />
                 <h2>Your orders, Captain?</h2>
                 <Starters link={link} say={(t) => void respond(t)} />
               </div>
@@ -1603,12 +1609,13 @@ export function UltronPage() {
           <button className="jv-core" onClick={onCore} aria-label={phase === 'idle' ? 'Start listening' : phase === 'listening' ? 'Stop listening' : 'Interrupt'}>
             {/* remounted when the orb style changes: a canvas keeps its first context type */}
             <canvas key={settings.orb} ref={canvasRef} className="jv-canvas" />
+            {mode?.mine?.mark && <Medallion key={mode.mine.mark.v} mode={mode.name} v={mode.mine.mark.v} />}
           </button>
           <div className="jv-status" role="status">
             {muted && link === 'up' && phase === 'idle' ? <span key="mute">Muted</span> : onHold ? <span key="hold">On hold</span> : link !== 'up' ? <span key={link}>{link === 'off' ? 'Not running' : 'Waking up'}</span> : countered ? <span key="counter" className="lv-counter">Full Counter</span> : found && (phase === 'listening' || phase === 'idle') ? <span key={found.state}>{FOUND_LABEL[found.state]}</span> : <span key={phase}>{statusText}</span>}
           </div>
           <p className="jv-live" aria-live="polite">
-            {muted && link === 'up' && phase === 'idle' ? 'Every microphone is closed. You can still type.' : onHold ? 'Say “I’m back” or my name, or tap the dragon' : link === 'off' ? 'Double-click the Lostvayne shortcut. This page reconnects by itself.' : link === 'waking' ? 'This takes a minute or two after starting' : heardLive ? <q>{heardLive}</q> : phase === 'idle' ? 'Press Space or tap the dragon to talk' : phase === 'speaking' ? 'Talk over it to interrupt' : ''}
+            {muted && link === 'up' && phase === 'idle' ? 'Every microphone is closed. You can still type.' : onHold ? `Say “I’m back” or my name, or tap the ${NAMES[beast]}` : link === 'off' ? 'Double-click the Lostvayne shortcut. This page reconnects by itself.' : link === 'waking' ? 'This takes a minute or two after starting' : heardLive ? <q>{heardLive}</q> : phase === 'idle' ? `Press Space or tap the ${NAMES[beast]} to talk` : phase === 'speaking' ? 'Talk over it to interrupt' : ''}
           </p>
         </div>
 
@@ -1685,11 +1692,11 @@ export function UltronPage() {
         />
       )}
 
-      {look.pet && <Companion live={petLive} beast={(mode?.beast ?? 'dragon') as Beast} accent={accent} />}
+      {look.pet && <Companion live={petLive} beast={beast} accent={accent} />}
       <form className="jv-bar" onSubmit={sendTyped}>
         <Sword />
         <button type="button" className={`jv-mic ${listening ? 'on' : ''}`} onClick={onCore} aria-label={listening ? 'Stop listening' : 'Start listening'}>
-          <Emblem />
+          <Emblem beast={beast} />
           {phase === 'speaking' || phase === 'thinking' ? <StopIcon /> : <MicIcon off={!listening} />}
         </button>
         <label className="sr-only" htmlFor="jv-input">Message Lostvayne</label>
@@ -1749,7 +1756,7 @@ export function UltronPage() {
               </div>
             </div>
 
-            {tab === 'modes' && <ModeEditor modes={modes} mode={mode} send={sendMode} />}
+            {tab === 'modes' && <ModeEditor modes={modes} mode={mode} send={sendMode} take={takeModes} />}
             {tab === 'modes' && <SwitchOff />}
 
             {tab === 'look' && (

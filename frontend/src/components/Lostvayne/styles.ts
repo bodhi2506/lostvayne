@@ -20,9 +20,9 @@ export const CSS = `
 .lv-scene .lv-night{inset:-3%;width:106%;height:106%;animation:lv-drift 60s ease-in-out infinite alternate}
 /* the figure of the sin that is on (Figure.tsx). It stands on the lower edge, behind the panel of the PC */
 .lv-figure{position:absolute;right:clamp(0px,2.5vw,60px);bottom:-8%;height:97%;animation:lv-stand .9s var(--out) both}
-.lv-figure-envy{right:clamp(30px,6vw,130px);bottom:-9%;height:95%}
-.lv-figure-greed{right:clamp(10px,3.5vw,90px);bottom:-9%;height:95%}
-@media (min-width:1600px){.lv-figure{right:-3.5vw}.lv-figure-envy,.lv-figure-greed{right:3vw}}
+.lv-figure:where(.lv-figure-envy,.lv-figure-lust,.lv-figure-gluttony){right:clamp(30px,6vw,130px);bottom:-9%;height:95%}
+.lv-figure:where(.lv-figure-greed,.lv-figure-sloth){right:clamp(10px,3.5vw,90px);bottom:-9%;height:95%}
+@media (min-width:1600px){.lv-figure{right:-3.5vw}.lv-figure:where(.lv-figure-envy,.lv-figure-greed,.lv-figure-sloth,.lv-figure-lust,.lv-figure-gluttony){right:3vw}}
 .lv-figure canvas{position:absolute;left:var(--room);top:-12.5%;width:125%;height:125%}
 .lv-figure img{width:100%;height:100%;object-fit:contain}
 @keyframes lv-stand{from{translate:26px 0}}
@@ -405,6 +405,33 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
   .jv-top{padding:14px 18px 4px;gap:10px}
 }
 /* the off switch */
+.lv-figure-mine{right:clamp(10px,4vw,100px);bottom:-3%;height:93%;max-width:44vw}
+.lv-mark{position:relative;width:26px;height:26px;object-fit:contain;transition:transform .35s var(--out)}
+.lv-seals button:hover .lv-mark{transform:scale(1.12)}
+.lv-mode-list .lv-mark{flex:none;width:30px;height:30px}
+.lv-cut-mode .lv-mark{position:absolute;left:12%;top:11%;width:auto;height:78%;transform:rotate(-6deg);mix-blend-mode:normal;opacity:1}
+.lv-medal{position:absolute;inset:31%;perspective:900px;pointer-events:none}
+.lv-medal>span{position:absolute;inset:0;transform-style:preserve-3d;animation:lv-medal 14s linear infinite;will-change:transform}
+.lv-medal>span>span{position:absolute;inset:0;transform:translateZ(var(--z));filter:brightness(.34) saturate(1.3)}
+.lv-medal>span>.face{filter:none}
+.lv-medal img{width:100%;height:100%;object-fit:contain}
+.jv-thinking .lv-medal>span{animation-duration:4.500s}
+.jv-speaking .lv-medal>span,.jv-listening .lv-medal>span{animation:lv-medal-face 3.200s ease-in-out infinite alternate}
+@keyframes lv-medal{from{transform:rotateX(10deg) rotateY(0)}50%{transform:rotateX(-8deg) rotateY(180deg)}to{transform:rotateX(10deg) rotateY(360deg)}}
+@keyframes lv-medal-face{from{transform:rotateX(7deg) rotateY(-24deg)}to{transform:rotateX(-6deg) rotateY(24deg) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.lv-medal>span{animation:none!important}}
+.lv-pictures{margin-top:22px;padding-top:4px;border-top:1px solid var(--line)}
+.lv-pictures>p:not(.lv-mode-now){margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--ash)}
+.lv-pick{display:flex;gap:14px;margin:0 0 14px}
+.lv-pick .seen{position:relative;flex:none;display:grid;place-items:center;width:84px;height:112px;border:1px solid var(--line);background:#0d0713}
+.lv-pick .seen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lv-pick button.seen{padding:0;cursor:crosshair}
+.lv-pick button.seen:hover{border-color:var(--acc)}
+.lv-pick .seen i{width:16px;height:16px;transform:rotate(45deg);border:1px solid var(--ash);opacity:.6}
+.lv-pick b,.lv-pick small{display:block}
+.lv-pick small{margin:3px 0 9px;font-size:13px;line-height:1.4;color:var(--ash)}
+.lv-pick .jv-reset{margin:0 8px 6px 0;padding:0 14px}
+.lv-pick p{min-height:1.300em;margin:0;font-size:14px;color:var(--ash)}
 .lv-off{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .lv-off button{width:100%;min-height:46px}
 .lv-off [data-sure=true]{color:#fff;background:color-mix(in srgb,#ff3b2a 58%,#120405)}

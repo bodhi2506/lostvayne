@@ -10,168 +10,15 @@
  * using tools it splits into four ghost clones (Physical Clones), hard thinking turns its
  * heart to black fire (Hellblaze), and interrupting it sets off a shockwave (Full Counter).
  */
+import { type Beast, buildBeast } from './beasts';
 import { hueMatrix } from './look';
+import { FIRST, FLOATS, LINKS, STEP, onRing, type V3 } from './mesh';
 import type { OrbState } from './orbStates';
 
+export { FLOATS, triangulate } from './mesh';
+
 const TAU = Math.PI * 2;
-const LINKS = 11;
-const FIRST = (27 * Math.PI) / 180;
-const STEP = (27.2 * Math.PI) / 180;
-const TAIL = 10.66;
 const CAMERA = 4.6;
-export const FLOATS = 12; // position 3, normal 3, part / link / flat / kind, uv 2
-
-export type V3 = readonly [number, number, number];
-type V2 = readonly [number, number];
-const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: V3): V3 => {
-  const n = Math.hypot(...a) || 1;
-  return [a[0] / n, a[1] / n, a[2] / n];
-};
-const onRing = (a: number, r: number, z = 0): V3 => [Math.sin(a) * r, Math.cos(a) * r, z];
-
-// Which skeleton a point follows, and what it is made of.
-const BODY = 0, SKULL = 1, JAW = 2;
-const SKIN = 0, CORE = 1, EYE = 2, HORN = 3;
-
-/** Cut a simple polygon into triangles (ear clipping). */
-export function triangulate(p: readonly V2[]): number[] {
-  const area = p.reduce((s, [x, y], i) => s + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0);
-  const idx = p.map((_, i) => (area > 0 ? i : p.length - 1 - i));
-  const side = (a: V2, b: V2, c: V2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const out: number[] = [];
-  for (let guard = 0; idx.length > 3 && guard < 500; guard++) {
-    for (let i = 0; i < idx.length; i++) {
-      const [a, b, c] = [idx[(i + idx.length - 1) % idx.length], idx[i], idx[(i + 1) % idx.length]];
-      if (side(p[a], p[b], p[c]) <= 0) continue;
-      if (idx.some((k) => k !== a && k !== b && k !== c && side(p[a], p[b], p[k]) >= 0 && side(p[b], p[c], p[k]) >= 0 && side(p[c], p[a], p[k]) >= 0)) continue;
-      out.push(a, b, c);
-      idx.splice(i, 1);
-      break;
-    }
-  }
-  return idx.length === 3 ? [...out, ...idx] : out;
-}
-
-/** The whole creature as plain triangles. */
-export function buildDragon(): Float32Array {
-  const out: number[] = [];
-  const vert = (p: V3, n: V3, part: number, link: number, flat: number, kind: number, u: number, v: number) =>
-    out.push(p[0], p[1], p[2], n[0], n[1], n[2], part, link, flat, kind, u, v);
-
-  /** A curved blade: a diamond section along a bend, ending in a point. */
-  const blade = (p0: V3, p1: V3, p2: V3, side: V3, thick: V3, part: number, link: number) => {
-    const n = 6;
-    const ring = (i: number): V3[] => {
-      const t = i / n;
-      const c = [0, 1, 2].map((k) => (1 - t) ** 2 * p0[k] + 2 * t * (1 - t) * p1[k] + t * t * p2[k]) as unknown as V3;
-      const w = (1 - t) ** 0.85;
-      return [add(c, side, w), add(c, thick, w), add(c, side, -w), add(c, thick, -w)];
-    };
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [ring(i), ring(i + 1)];
-      for (let j = 0; j < 4; j++) {
-        const q = [a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]];
-        const face = unit(cross(add(q[1], q[0], -1), add(q[3], q[0], -1)));
-        for (const k of [0, 1, 2, 0, 2, 3]) vert(q[k], face, part, link, 1, HORN, (i + (k > 1 ? 1 : 0)) / n, j / 4);
-      }
-    }
-  };
-
-  /** A glowing disc (core or eye) lying on the surface. */
-  const disc = (c: V3, n: V3, r: number, part: number, link: number, kind: number) => {
-    const s = unit(cross(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
-    const up = cross(s, n);
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) vert(add(add(c, s, x * r), up, y * r), n, part, link, 0, kind, x, y);
-  };
-
-  // -- the body: one tube along the ring, swelling at every link
-  const thickness = (s: number) => {
-    if (s < 0) return 0.168 + (0.185 - 0.168) * (-s / 0.9);
-    const w = (0.168 - 0.0066 * s) * (0.62 + 0.38 * Math.cos(Math.PI * s) ** 2);
-    return s <= 10 ? w : w * Math.max(0.02, 1 - (s - 10) / (TAIL - 10));
-  };
-  const around = 20, along = 132;
-  const tube = (i: number, j: number) => {
-    const s = -0.9 + ((TAIL + 0.9) * i) / along;
-    const phi = (TAU * j) / around;
-    const e = onRing(FIRST + STEP * s, 1);
-    const n: V3 = [e[0] * Math.cos(phi), e[1] * Math.cos(phi), Math.sin(phi)];
-    return { p: add(e, n, thickness(s)), n, s, v: j / around };
-  };
-  for (let i = 0; i < along; i++)
-    for (let j = 0; j < around; j++) {
-      const q = [tube(i, j), tube(i + 1, j), tube(i + 1, j + 1), tube(i, j + 1)];
-      for (const k of [0, 1, 2, 0, 2, 3]) vert(q[k].p, q[k].n, BODY, q[k].s, 0, SKIN, q[k].s, q[k].v);
-    }
-  for (let k = 0; k < LINKS; k++) {
-    const a = FIRST + STEP * k;
-    const w = 0.168 - 0.0066 * k;
-    const tangent = unit([Math.cos(a), -Math.sin(a), 0]);
-    const wide = (v: number): V3 => [tangent[0] * v, tangent[1] * v, 0];
-    const outward = onRing(a, 1);
-    blade(onRing(a - 0.02, 1 + w * 0.55), onRing(a + 0.01, 1 + w * 1.7), onRing(a + 0.17, 1 + w * 2.45), wide(w * 0.66), [0, 0, w * 0.26], BODY, k);
-    if (k < 10) {
-      const m = a + STEP / 2, u = w * 0.62;
-      blade(onRing(m - 0.03, 1 + u * 0.7), onRing(m, 1 + u * 1.5), onRing(m + 0.09, 1 + u * 2.1), wide(u * 0.55), [0, 0, u * 0.24], BODY, k + 0.5);
-    }
-    blade(onRing(a, 1 - w * 0.6), onRing(a + 0.01, 1 - w * 1.3), onRing(a + 0.08, 1 - w * 1.65), wide(w * 0.42), [0, 0, w * 0.2], BODY, k);
-    for (const way of [-1, 1]) {
-      blade(onRing(a + 0.06, 1 + w * 0.72, way * w * 0.5), onRing(a + 0.11, 1 + w * 1.0, way * w * 1.35), onRing(a + 0.24, 1 + w * 1.35, way * w * 1.85), wide(w * 0.36), [outward[0] * w * 0.2, outward[1] * w * 0.2, 0], BODY, k);
-      disc(onRing(a, 1, way * w * 1.01), [0, 0, way], w * 0.66, BODY, k, CORE);
-    }
-    disc(onRing(a, 1 - w * 1.0), [-outward[0], -outward[1], 0], w * 0.46, BODY, k, CORE);
-    disc(onRing(a - 0.09, 1 + w * 0.98), onRing(a - 0.09, 1), w * 0.36, BODY, k, CORE);
-  }
-
-  // -- the head, in its own flat coordinates: x forward out of the mouth, y away from the ring
-  const skull: V2[] = [
-    [-0.62, -0.1], [-0.6, 0.15], [-0.5, 0.28], [-0.34, 0.35], [-0.12, 0.38], [0.12, 0.35], [0.36, 0.29], [0.6, 0.28],
-    [0.78, 0.26], [0.93, 0.16], [0.94, 0.03], [0.78, 0.0], [0.5, 0.02], [0.24, 0.02], [0.04, -0.1], [-0.2, -0.24],
-  ];
-  const jaw: V2[] = [[-0.16, 0.06], [0.12, 0.0], [0.46, 0.02], [0.79, 0.03], [0.77, -0.08], [0.54, -0.16], [0.32, -0.18], [0.1, -0.2], [-0.12, -0.18]];
-  for (const [shape, half, part] of [[skull, 0.18, SKULL], [jaw, 0.125, JAW]] as const) {
-    const mid: V2 = [shape.reduce((s, p) => s + p[0], 0) / shape.length, shape.reduce((s, p) => s + p[1], 0) / shape.length];
-    const slices = 12;
-    const at = (i: number, j: number): V3 => {
-      const z = -1 + (2 * i) / slices;
-      const k = 0.24 + 0.76 * Math.sqrt(Math.max(0, 1 - z * z * 0.98));
-      const p = shape[(j + shape.length) % shape.length];
-      return [mid[0] + (p[0] - mid[0]) * (0.3 + 0.7 * k), mid[1] + (p[1] - mid[1]) * k, z * half];
-    };
-    for (let i = 0; i < slices; i++)
-      for (let j = 0; j < shape.length; j++) {
-        const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-        for (const k of [0, 1, 2, 0, 2, 3]) vert(q[k], [0, 0, 1], part, -1, 1, SKIN, q[k][0] * 3, q[k][1] * 1.5);
-      }
-    const cap = triangulate(shape);
-    for (const end of [0, slices]) for (const j of cap) vert(at(end, j), [0, 0, end ? 1 : -1], part, -1, 1, SKIN, at(end, j)[0] * 3, at(end, j)[1] * 1.5);
-  }
-  const horn = (a: V3, b: V3, c: V3, w: number, part = SKULL) => {
-    const dir = unit(add(c, a, -1));
-    const side = unit(cross(dir, Math.abs(dir[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]));
-    const flat = unit(cross(dir, side));
-    blade(a, b, c, [side[0] * w, side[1] * w, side[2] * w], [flat[0] * w * 0.7, flat[1] * w * 0.7, flat[2] * w * 0.7], part, -1);
-  };
-  for (const way of [-1, 1]) {
-    horn([-0.4, 0.22, way * 0.08], [-0.72, 0.3, way * 0.3], [-1.08, 0.68, way * 0.4], 0.095); // the great horns
-    horn([-0.5, 0.06, way * 0.1], [-0.72, 0.04, way * 0.24], [-0.98, 0.2, way * 0.36], 0.065);
-    horn([0.02, 0.27, way * 0.13], [-0.12, 0.36, way * 0.19], [-0.34, 0.47, way * 0.22], 0.05); // brow
-    disc([-0.05, 0.13, way * 0.186], [0, 0, way], 0.125, SKULL, -1, EYE);
-    for (const [x, len] of [[0.85, 0.17], [0.72, 0.1], [0.61, 0.085], [0.5, 0.09], [0.4, 0.07], [0.31, 0.06]] as const)
-      horn([x, 0.04, way * 0.1], [x + 0.015, -len * 0.4, way * 0.105], [x - 0.015, -len, way * 0.1], 0.026);
-    for (const [x, len] of [[0.73, 0.13], [0.6, 0.08], [0.48, 0.085], [0.37, 0.07], [0.27, 0.06]] as const)
-      horn([x, 0.0, way * 0.075], [x + 0.015, len * 0.5, way * 0.085], [x - 0.01, len, way * 0.08], 0.024, JAW);
-  }
-  horn([-0.42, 0.26, 0], [-0.66, 0.36, 0], [-0.9, 0.66, 0], 0.075); // crest
-  horn([-0.14, 0.32, 0], [-0.3, 0.44, 0], [-0.44, 0.64, 0], 0.06);
-  horn([0.12, 0.3, 0], [0.04, 0.42, 0], [-0.03, 0.54, 0], 0.045);
-  horn([0.68, 0.24, 0], [0.7, 0.36, 0], [0.63, 0.48, 0], 0.045); // on the nose
-  horn([0.42, -0.14, 0], [0.42, -0.24, 0], [0.3, -0.36, 0], 0.05, JAW); // chin
-  horn([0.0, -0.15, 0], [-0.02, -0.26, 0], [-0.14, -0.38, 0], 0.05, JAW);
-  return Float32Array.from(out);
-}
 
 // ------------------------------------------------- the network between the heart and the ring
 /**
@@ -527,6 +374,8 @@ export class DragonOrb {
   private wasFacing = true;
   private lap = 0;
   private born = 0;
+  private beast: Beast = 'dragon';
+  private body: WebGLBuffer; // the corners of the creature
   private blink = 0;
 
   static create(canvas: HTMLCanvasElement): DragonOrb | null {
@@ -588,7 +437,7 @@ export class DragonOrb {
       gl.bindVertexArray(null);
       return vao;
     };
-    const dragon = buildDragon();
+    const dragon = buildBeast('dragon');
     const hoop: number[] = [];
     for (let i = 0; i <= 160; i++) hoop.push(i / 160, -1, i / 160, 1);
     let r = 7;
@@ -611,7 +460,20 @@ export class DragonOrb {
       dragon: mesh(dragon, [3, 3, 4, 2]), quad: mesh(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [2]),
       hoop: mesh(Float32Array.from(hoop), [2]), spark: mesh(spark, [4]), web: mesh(Float32Array.from(web), [2, 3, 3, 2]),
     };
+    this.body = this.buffers[0]; // the first one made above
     this.count = { dragon: dragon.length / FLOATS, hoop: hoop.length / 2, spark: 70 };
+  }
+
+  /** Another sin, another creature: it comes out of the smoke anew. */
+  wear(beast: Beast): void {
+    if (beast === this.beast || this.contextLost) return;
+    this.beast = beast;
+    const gl = this.gl, data = buildBeast(beast);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.body);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    this.count.dragon = data.length / FLOATS;
+    this.born = 0;
   }
 
   get contextLost() {

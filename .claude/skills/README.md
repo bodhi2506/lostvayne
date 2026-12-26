@@ -19,6 +19,7 @@ nothing to collect from elsewhere:
 
 | Skill | For | From | Licence |
 |---|---|---|---|
+| [picture-maker](picture-maker/SKILL.md) | Characters, creatures, marks and panels: which generator, how to describe, cut out and bring to life | this project | [Apache-2.0](../../LICENSE) |
 | [ui-ux-pro-max](ui-ux-pro-max/SKILL.md) | Searchable rules for layout, colour, type and accessibility | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | [MIT](../licenses/nextlevelbuilder_ui-ux-pro-max-skill.txt) |
 | [frontend-design](frontend-design/SKILL.md) | A look with its own character instead of a template | [anthropics/skills](https://github.com/anthropics/skills) | [Apache-2.0](frontend-design/LICENSE.txt) |
 | [frontend-ui-engineering](frontend-ui-engineering/SKILL.md) | React parts that work on every screen and by keyboard | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | [MIT](../licenses/addyosmani_agent-skills.txt) |

@@ -1,7 +1,10 @@
 # The figures of the sins
 
 One upright, cut-out drawing per sin, `<sin>.png`, on nothing. Then add it to `CUTS` in `scripts/make_figures.py` and to `FIGURES` in
-`frontend/src/lib/figure.ts`, and run the script. Modes without a drawing borrow the Warden in their own colour.
+`frontend/src/lib/figure.ts`, and run the script. Until Sloth, Lust, Gluttony and Pride have one, `scripts/dress_figures.py` dresses the other three in their colours and
+gives them the mask of their beast. A drawing put here replaces that by itself. A mode you made borrows the Warden in its own colour.
+
+Pictures for yourself do not belong here: choose them in the settings of Lostvayne, under Modes. They then stay in your data folder.
 
 They are our own characters. Each keeps the spirit of its sin (beast, kind of weapon, colours, posture, mood) and must stay a design of
 its own: no faces, costumes, hairstyles or emblems of the characters from the manga, the anime or the games.

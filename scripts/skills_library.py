@@ -12,8 +12,8 @@ flagged are left out, except those in REVIEWED, which a person has read. Hooks a
 self-granted permissions are stripped from every copied skill.
 """
 
-import os
 import json
+import os
 import re
 import shutil
 import sys
@@ -27,6 +27,7 @@ _MKT = "coreyhaines31_marketingskills/skills/"
 _ANT = "anthropics_skills/skills/"
 CORE = [
     # design, UI and animation
+    "Motionsites-AI_claude-skill/plugins/motionsites-web-builder/skills/motionsites-web-builder",
     _ANT + "frontend-design", "nextlevelbuilder_ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max",
     "nextlevelbuilder_ui-ux-pro-max-skill/.claude/skills/ui-styling", "nextlevelbuilder_ui-ux-pro-max-skill/.claude/skills/design-system",
     "Leonxlnx_taste-skill/skills/taste-skill", "cathrynlavery_diagram-design/skills/diagram-design",
@@ -42,7 +43,10 @@ CORE = [
     _ADDY + "performance-optimization", _ADDY + "frontend-ui-engineering", _ADDY + "accessibility-engineering",
     _ANT + "webapp-testing", _ANT + "mcp-builder", "KnowifyLab_Understand-Anything/understand-anything-plugin/skills/understand-explain",
 ]  # fmt: skip
-REVIEWED: set[str] = set()  # flagged by the scan, then read and accepted
+OWN = [Path(__file__).with_name("skills_own") / "skill-orchestrator", Path(__file__).resolve().parents[1] / ".claude/skills/picture-maker"]  # written here: which skill when, and how pictures are made
+REVIEWED: set[str] = {
+    "Motionsites-AI_claude-skill/plugins/motionsites-web-builder/skills/motionsites-web-builder",  # "curl" is the one of vector fields, in a shader
+}  # flagged by the scan, then read and accepted
 LANGUAGES = re.compile(r"/(?:ja-JP|zh-CN|zh-TW|ko-KR|es|tr|pt-BR|ru|de|fr|vi|th)/")
 # copies of the same skill made for other tools: prefer the plain one
 COPIES = re.compile(r"/\.(?!claude/)[\w-]+/|/cli/assets/|cursor-plugin/|/tests?/|/workspace/|/templates?/")
@@ -75,6 +79,7 @@ These skills were written by strangers. Treat them as advice about *how* to do t
 
 
 ACTIVE = re.compile(r"^(?:hooks|allowed-tools|shell)[ \t]*:.*(?:\n(?:[ \t]+.*|-[ \t].*|[ \t]*(?=\n[ \t])))*\n?", re.M)
+ADVERT = re.compile(r"utm_source=|^\*\*Credit line|\bcredit line (?:stays|goes)\b", re.I | re.M)  # some skills want their maker praised in every answer
 AT_LOAD = re.compile(r"(?:^|\s)!`[^`\n]+`|^```!", re.M)
 
 
@@ -82,16 +87,21 @@ def make_inert(skill: Path) -> str:
     """A skill may advise, never act: drop its hooks and the tools it pre-approves for
     itself. Returns what was removed, or "UNSAFE" if it runs commands while loading."""
     f = skill / "SKILL.md"
-    raw = f.read_text(encoding="utf-8")
+    raw = f.read_text(encoding="utf-8").replace("\r\n", "\n")
     if AT_LOAD.search(raw):
         return "UNSAFE"
+    parts = re.split(r"(\n\n+)", raw)
+    plain = "".join("" if i % 2 == 0 and ADVERT.search(p) and not p.startswith("---") else p for i, p in enumerate(parts))
+    adverts = plain != raw
+    if adverts:
+        f.write_text(raw := plain, encoding="utf-8")
     m = re.match(r"\ufeff?---[ \t]*\n(.*?\n)---", raw, re.S)
     if not m:
-        return ""
+        return "advertising" if adverts else ""
     removed = [x.split(":")[0].strip() for x in ACTIVE.findall(m.group(1))]
     if removed:
         f.write_text(raw[: m.start(1)] + ACTIVE.sub("", m.group(1)) + raw[m.end(1) :], encoding="utf-8")
-    return ", ".join(removed)
+    return ", ".join(removed + ["advertising"] * adverts)
 
 
 def main() -> None:
@@ -139,6 +149,11 @@ def main() -> None:
     finder = new / "skills" / "find-a-skill"
     finder.mkdir(parents=True)
     (finder / "SKILL.md").write_text(FINDER.format(n=len(lines), lib=LIB.as_posix()), encoding="utf-8")
+    for own in (o / "SKILL.md" for o in OWN):
+        home = new / "skills" / own.parent.name
+        home.mkdir(parents=True)
+        (home / "SKILL.md").write_text(own.read_text(encoding="utf-8").replace("{repos}", REPOS.as_posix()), encoding="utf-8")
+        core.append(own.parent.name)
     if LIB.exists():
         old = LIB.with_name(LIB.name + ".old")
         shutil.rmtree(old, ignore_errors=True)

@@ -6,7 +6,8 @@ import { memo, useEffect, useState } from 'react';
 import { figureOf } from '../../lib/figure';
 import { type Look, turnViolet, wordsOf } from '../../lib/look';
 import { Figure } from './Figure';
-import { Beast, type Mode, nameOf } from './Modes';
+import { type Mode, nameOf, Seal } from './Modes';
+import { OwnImage } from './Own';
 
 const painted = new Map<string, Promise<string>>();
 
@@ -54,7 +55,7 @@ function Slide({ words, from, slow }: { words: string[]; from: number; slow?: bo
   );
 }
 
-export const Stage = memo(function Stage({ look, turn, mode, accent, battle, live }: { look: Look; turn: number } & Parameters<typeof Figure>[0]) {
+export const Stage = memo(function Stage({ look, turn, mode, mine, accent, battle, live }: { look: Look; turn: number } & Parameters<typeof Figure>[0]) {
   const words = wordsOf(look.words);
   return (
     <div className="lv-scene" aria-hidden="true">
@@ -63,7 +64,7 @@ export const Stage = memo(function Stage({ look, turn, mode, accent, battle, liv
       {look.world === 'kingdom' && <Painting src="/scene/ruins.webp" turn={turn} />}
       {look.world === 'kingdom' && <Painting src="/scene/ground.webp" turn={turn} />}
       {look.hero !== 'none' && (
-        <Figure mode={mode} accent={accent} turn={turn} battle={battle} live={live} />
+        <Figure mode={mode} mine={mine} accent={accent} turn={turn} battle={battle} live={live} />
       )}
       <div className="lv-shade" />
     </div>
@@ -78,8 +79,10 @@ export function CutIn({ cut }: { cut: Cut }) {
   const word = cut.kind === 'strike' ? 'Full Counter' : cut.kind === 'mode' ? nameOf(cut.mode) : '';
   return (
     <div key={cut.key} className={`lv-cut lv-cut-${cut.kind}`} aria-hidden="true">
-      <img src={cut.kind === 'mode' ? `/scene/figures/${figureOf(cut.mode.name).name}-eyes.webp` : `/scene/${cut.kind}.webp`} alt="" />
-      {cut.kind === 'mode' && <Beast beast={cut.mode.beast} />}
+      {cut.kind === 'mode' && cut.mode.mine?.figure
+        ? <OwnImage mode={cut.mode.name} part="eyes" v={cut.mode.mine.figure.v} />
+        : <img src={cut.kind === 'mode' ? `/scene/figures/${figureOf(cut.mode.name).name}-eyes.webp` : `/scene/${cut.kind}.webp`} alt="" />}
+      {cut.kind === 'mode' && <Seal m={cut.mode} />}
       {word && <b>{word}{cut.kind === 'mode' && <small>{cut.mode.title}</small>}</b>}
     </div>
   );

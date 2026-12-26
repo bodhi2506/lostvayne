@@ -153,13 +153,17 @@ class Film:
     """The filmed moods, at the size they are needed in."""
 
     ORDER = ("idle", "hearing", "speaking", "follow", "thinking", "paused", "holding", "starting", "error", "birth")
+    # The creatures of the other sins were filmed in five moods. Waking up and errors stay with the dragon
+    LIKE = {"follow": "hearing", "holding": "idle"}
 
     def __init__(self, folder: Path | None = None):
-        folder = folder or Path(__file__).resolve().parent / "orb_frames"
-        self.reels: dict[str, tuple[bytes, np.ndarray]] = {}
+        self.folder = folder or Path(__file__).resolve().parent / "orb_frames"
+        self.dragon: dict[str, tuple[bytes, np.ndarray]] = {}
         for mood in self.ORDER:
-            with np.load(folder / f"{mood}.npz") as z:
-                self.reels[mood] = z["data"].tobytes(), z["at"]
+            with np.load(self.folder / f"{mood}.npz") as z:
+                self.dragon[mood] = z["data"].tobytes(), z["at"]
+        self.reels = self.dragon
+        self.beast = "dragon"
         self.ready: dict[tuple[str, int], np.ndarray] = {}
         self.size = 0
         self.dye: np.ndarray | None = None  # how the filmed red becomes the colour of the mode
@@ -168,10 +172,21 @@ class Film:
     def length(self, mood: str) -> int:
         return len(self.reels[mood][1]) - 1
 
-    def wear(self, colour: str) -> None:
-        """The dragon was filmed in red. Its red turns into *colour*; violet smoke and white light stay as they are."""
-        if colour == self.colour:
+    def _reels_of(self, beast: str) -> dict[str, tuple[bytes, np.ndarray]]:
+        try:
+            with np.load(self.folder / f"beast-{beast}.npz") as z:
+                own = {k[:-3]: (z[f"{k[:-3]}_data"].tobytes(), z[k]) for k in z.files if k.endswith("_at")}
+        except (OSError, KeyError, ValueError):
+            return self.dragon
+        return {**self.dragon, **own, **{mood: own[like] for mood, like in self.LIKE.items() if like in own}}
+
+    def wear(self, colour: str, beast: str = "dragon") -> None:
+        """Everything was filmed in red. Its red turns into *colour*; violet smoke and white light stay as they are."""
+        if colour == self.colour and beast == self.beast:
             return
+        if beast != self.beast:
+            self.beast = beast
+            self.reels = self.dragon if beast == "dragon" else self._reels_of(beast)
         want = np.array([int(colour[i : i + 2], 16) for i in (1, 3, 5)]) / 255
         filmed = np.array([[1.0, 0.16, 0.12], [0.55, 0.16, 0.86], [1.0, 1.0, 1.0]])
         become = np.array([want, filmed[1], filmed[2]])
@@ -622,7 +637,7 @@ class DragonWidget:
             if self.glass.u.IsIconic(self.glass.hwnd):  # another program minimised everything; it has no taskbar button to come back
                 self.glass.u.ShowWindow(self.glass.hwnd, 4)  # without taking the keyboard
         if mode := getattr(self.app, "mode", None):
-            self.film.wear(mode["accent"])
+            self.film.wear(mode["accent"], mode.get("beast", "dragon"))
         launch = getattr(self.app, "launch", None)
         starting = launch is not None and not (launch.ready or launch.over)  # as the window: finished at the same moment
         state = "starting" if starting else self.app.state or "starting"

@@ -97,8 +97,9 @@ def modes() -> None:
 
     film, (base, big, small), cells = Film(), ground(), []
     for name, m in MODES.items():
-        film.wear(m["accent"])
-        cells.append((name.capitalize(), m, [film.frame("speaking", n * STEP + 9 * len(cells), SIZE) for n in range(COUNT)]))
+        film.wear(m["accent"], m["beast"])
+        long = film.length("speaking")
+        cells.append((name.capitalize(), m, [film.frame("speaking", round(n * long / COUNT) + 9 * len(cells), SIZE) for n in range(COUNT)]))
     dim, frames, total = ImageEnhance.Brightness(base).enhance(0.72), [], COUNT * 2
     for n in range(total):
         im = dim.copy()

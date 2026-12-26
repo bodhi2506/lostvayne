@@ -13,6 +13,9 @@ What the user says and the rules below win. Every skill named here is in this fo
 | Job | First | While building | Before it is done |
 |---|---|---|---|
 | Page, launch screen, widget look | `ui-ux-pro-max` (one search on the exact problem), `frontend-design` | docs/design-notes.md for colours and motion | screenshot at 1240x700 and 1536x864, `accessibility-engineering` |
+| A creature, a ring mark, anything 3D | `picture-maker` | `lib/beasts.ts` with a test stage that shows it from the front and the side; then `make_marks.py` and `film_orb.py` | pictures a second, and all seven side by side |
+| A figure, panels, icons | `picture-maker` | `scripts/make_figures.py`, `scripts/dress_figures.py` | look at it large, in the page, and next to the others |
+| Something the user brings in (a file, a picture, a link) | `security-and-hardening` | limits first, then write it anew; it stays in the data folder | tests for a foreign website, a crafted path and a broken file |
 | Page behaviour, React | `frontend-ui-engineering` | `test-driven-development` | `webapp-testing` |
 | The app window, Rust | `tauri-v2` (for the exact problem) | keep `app/` small: the page does the work | start the real window |
 | Hearing, wake word, conversation | `systematic-debugging` | a recording or a simulated room before any change | `latency-critical-systems` |
@@ -38,5 +41,5 @@ At most three skills at a time. If two disagree, the one further left in the row
 - Risky actions are decided by code, never by a model. Never weaken an approval to make something work.
 - Keys live in `env/`. Do not read, print or move them. Do not type them for the user.
 - Pilot mode can never be reached from Telegram.
-- Original art, music and text only. No traced or sampled material.
+- Original art, music and text only. No traced or sampled material, no characters or logos of others. Pictures the user chooses for themselves stay in the data folder.
 - The laptop is small: two cores, no strong graphics. Nothing may use it up while idle.

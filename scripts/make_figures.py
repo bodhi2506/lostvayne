@@ -1,20 +1,23 @@
-"""The figures of the sins for the page, and the ink panels cut from them: python scripts/make_figures.py
+"""The figures of the sins for the page, and the ink panels cut from them: python scripts/make_figures.py [sin ...]
 
 Put a cut-out drawing (transparent, standing, one per sin) into assets/art/figures/<sin>.png and add it to CUTS. What comes out:
 frontend/public/scene/figures/<sin>.webp, and three panels in ink on white, <sin>-eyes, -bust and -blade, which the page prints
-on paper in the colour of the mode. Modes without a drawing of their own borrow the Warden (see frontend/src/lib/figure.ts).
+on paper in the colour of the mode. A sin without a drawing gets one of the others, dressed up (scripts/dress_figures.py).
 """
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import numpy as np
+from make_brand import _flow
 from PIL import Image, ImageDraw, ImageFilter
 
-from make_brand import _flow
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from ultron.ink import ink  # noqa: E402
+
 FROM, TO = ROOT / "assets/art/figures", ROOT / "frontend/public/scene/figures"
 TALL = 1240
 # Which part of the drawing a panel shows: middle x, middle y, width, all as a share of the drawing's height; and the size of the panel
@@ -23,43 +26,12 @@ READY = {"wrath-eyes": (ROOT / "assets/art/eyes.png", (0.5, 0.47, 0.98))}  # dra
 CUTS = {
     "wrath": {"eyes": (0.300, 0.0925, 0.135), "bust": (0.330, 0.150, 0.330), "blade": (0.215, 0.555, 0.300)},
     "greed": {"eyes": (0.306, 0.094, 0.118), "bust": (0.325, 0.150, 0.300), "blade": (0.545, 0.085, 0.230)},
+    "sloth": {"eyes": (0.308, 0.082, 0.125), "bust": (0.325, 0.150, 0.300), "blade": (0.545, 0.085, 0.230)},
+    "lust": {"eyes": (0.311, 0.072, 0.125), "bust": (0.297, 0.150, 0.270), "blade": (0.128, 0.880, 0.250)},
+    "gluttony": {"eyes": (0.208, 0.052, 0.125), "bust": (0.225, 0.150, 0.270), "blade": (0.394, 0.880, 0.250)},
+    "pride": {"eyes": (0.444, 0.088, 0.145), "bust": (0.420, 0.155, 0.330), "blade": (0.537, 0.555, 0.300)},
     "envy": {"eyes": (0.3185, 0.0640, 0.105), "bust": (0.300, 0.140, 0.260), "blade": (0.130, 0.875, 0.250)},
 }
-
-
-def ink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """As if drawn with a pen: solid blacks, dots for the half tones, bare paper for the light, and lines where shapes meet."""
-    w, h = size
-    im = im.resize((w * 2, h * 2), Image.LANCZOS)
-    solid = np.asarray(im.getchannel("A")).astype(np.float32) / 255
-    paper = Image.new("RGB", im.size, "white")
-    paper.paste(im, (0, 0), im)
-    grey = paper.convert("L")
-    l = np.asarray(grey).astype(np.float32) / 255
-    wide = np.asarray(grey.filter(ImageFilter.GaussianBlur(w * 0.09))).astype(np.float32) / 255
-    l = np.clip(l + (0.46 - wide) * 0.55, 0, 1)  # dark clothes keep their folds
-    fine = np.asarray(grey.filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
-    soft = np.asarray(grey.filter(ImageFilter.GaussianBlur(4.5))).astype(np.float32) / 255
-    line = np.clip((soft - fine) * 9 - 0.28, 0, 1)
-    y, x = np.mgrid[: h * 2, : w * 2]
-    step = 13.0
-    u, v = (x + y) / step, (x - y) / step
-    dots = (np.cos(np.pi * u) * np.cos(np.pi * v) + 1) / 2
-    half = np.clip((l - 0.20) / 0.34, 0, 1)  # 0: black, 1: paper
-    tone = np.clip((half * 1.15 - (1 - dots) * 0.9) * 7 + 0.5, 0, 1)
-    tone = np.where(l > 0.56, 1, np.where(l < 0.19, 0, tone))
-    out = np.minimum(tone, 1 - line)
-    out = np.where(solid > 0.5, out, 1)
-    # Lines of speed on the empty paper, all towards the middle
-    cx, cy = w, h * 0.9
-    angle = np.arctan2(y - cy, x - cx)
-    far = np.hypot((x - cx) / w, (y - cy) / h)
-    rays = np.sin(angle * 61) * 0.5 + np.sin(angle * 97 + 1.3) * 0.3 + np.sin(angle * 151 + 4) * 0.2
-    speed = np.clip((rays - 1.05 + far * 0.62) * 14, 0, 1)
-    out = np.where(solid > 0.5, out, 1 - speed)
-    edge = np.asarray(im.getchannel("A").filter(ImageFilter.MaxFilter(5))).astype(np.float32) / 255 - solid
-    out = np.minimum(out, 1 - np.clip(edge * 1.4, 0, 1))
-    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).resize(size, Image.LANCZOS)
 
 
 def clean(im: Image.Image) -> Image.Image:
@@ -120,8 +92,15 @@ def marks(im: Image.Image, where: tuple, climb: tuple[float, float], flames: tup
 
 def main() -> None:
     TO.mkdir(parents=True, exist_ok=True)
-    for sin, cuts in CUTS.items():
-        im = clean(Image.open(FROM / f"{sin}.png").convert("RGBA")) if sin == "wrath" else Image.open(FROM / f"{sin}.png").convert("RGBA")
+    for sin in sys.argv[1:] or CUTS:
+        cuts = CUTS[sin]
+        if (FROM / f"{sin}.png").is_file():
+            im = Image.open(FROM / f"{sin}.png").convert("RGBA")
+            im = clean(im) if sin == "wrath" else im
+        else:
+            from dress_figures import dressed
+
+            im = dressed(sin)
         if sin in MARKS:
             m = marks(im, *MARKS[sin], FLAMES[sin])
             m.resize((round(TALL * im.width / im.height), TALL), Image.LANCZOS).save(path := TO / f"{sin}-marks.webp", quality=88, method=6)

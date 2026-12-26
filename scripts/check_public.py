@@ -23,6 +23,9 @@ SECRET = {
 }
 NEVER = re.compile(r"(?i)(?:^|/)(?:env/|\.env$|.*\.(?:db|db-wal|sqlite|m4a|pem|pfx|log)$|.*recording.*\.(?:wav|mp3)$|cloud-keys\.env$)")
 FINE = {"env.example/cloud-keys.env"}
+# Drawings of figures are ours and are named here one by one. Anything else in these folders is a picture somebody put there for themselves.
+FIGURES = re.compile(r"^(?:assets/art/figures|frontend/public/scene/figures|src/ultron/server/static/scene/figures)/(.+)$")
+OURS = re.compile(r"^(?:(?:wrath|envy|greed)\.png|README\.md|(?:wrath|envy|greed|sloth|lust|gluttony|pride)(?:-(?:eyes|bust|blade|marks))?\.webp)$")
 KNOWN = ROOT / "scripts/check_public.allow"  # "path: kind", for made-up examples in tests
 TEXT_LIMIT = 3_000_000
 
@@ -39,6 +42,8 @@ def main() -> int:
         if NEVER.search(f) and f not in FINE:
             found.append(f"{f}: a private file")
             continue
+        if (m := FIGURES.match(f)) and not OURS.match(m[1]):
+            found.append(f"{f}: a picture that is not one of ours")
         path = ROOT / f
         if path.stat().st_size > 50_000_000:
             found.append(f"{f}: larger than 50 MB")

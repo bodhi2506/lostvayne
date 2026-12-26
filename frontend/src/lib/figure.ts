@@ -4,26 +4,39 @@
  */
 import { hueMatrix, hueOf } from './look';
 
-export type Drawn = 'wrath' | 'envy' | 'greed';
+export type Drawn = 'wrath' | 'envy' | 'greed' | 'sloth' | 'lust' | 'gluttony' | 'pride';
 type Part = readonly [x: number, y: number, rx: number, ry: number, how: number];
 export type Figure = { who: string; aspect: number; loose: readonly Part[]; marks?: { eye: readonly [number, number] } }; // marks: always in its battle form
 
+const GREED: readonly Part[] = [[0.88, 0.72, 0.18, 0.17, 1], [0.24, 0.76, 0.13, 0.13, 0.8], [0.2, 0.37, 0.13, 0.1, 0.7], [0.37, 0.19, 0.1, 0.07, 0.3], [0.62, 0.17, 0.12, 0.08, 0.3]];
+const ENVY: readonly Part[] = [[0.74, 0.33, 0.1, 0.16, 0.45], [0.9, 0.72, 0.16, 0.17, 1], [0.36, 0.68, 0.09, 0.12, 0.45], [0.66, 0.85, 0.14, 0.07, 0.6]];
+const WRATH: readonly Part[] = [[0.72, 0.16, 0.2, 0.1, 1], [0.1, 0.32, 0.15, 0.32, 0.6], [0.9, 0.27, 0.16, 0.3, 0.6], [0.86, 0.68, 0.24, 0.24, 1], [0.13, 0.8, 0.1, 0.15, 0.6]];
+const mirrored = (parts: readonly Part[]): Part[] => parts.map(([x, ...rest]) => [1 - x, ...rest] as Part);
+
+// Sloth, Lust, Gluttony and Pride wear the mask of their beast (scripts/dress_figures.py): it stays as still as a face would
 export const FIGURES: Record<Drawn, Figure> = {
   wrath: {
-    who: 'The Warden of the Ring', aspect: 1340 / 1781, marks: { eye: [0.3915, 0.0925] },
-    loose: [[0.72, 0.16, 0.2, 0.1, 1], [0.1, 0.32, 0.15, 0.32, 0.6], [0.9, 0.27, 0.16, 0.3, 0.6], [0.86, 0.68, 0.24, 0.24, 1], [0.13, 0.8, 0.1, 0.15, 0.6]],
+    who: 'The Warden of the Ring', aspect: 1340 / 1781, marks: { eye: [0.3915, 0.0925] }, loose: WRATH,
   },
   envy: {
-    who: 'The Warden of the Hammer', aspect: 989 / 1880,
-    loose: [[0.74, 0.33, 0.1, 0.16, 0.45], [0.9, 0.72, 0.16, 0.17, 1], [0.36, 0.68, 0.09, 0.12, 0.45], [0.66, 0.85, 0.14, 0.07, 0.6], [0.33, 0.11, 0.12, 0.07, 0.55]],
+    who: 'The Warden of the Hammer', aspect: 989 / 1880, loose: [...ENVY, [0.33, 0.11, 0.12, 0.07, 0.55]],
   },
   greed: {
-    who: 'The Warden of the Staff', aspect: 0.632,
-    loose: [[0.88, 0.72, 0.18, 0.17, 1], [0.24, 0.76, 0.13, 0.13, 0.8], [0.2, 0.37, 0.13, 0.1, 0.7], [0.37, 0.19, 0.1, 0.07, 0.3], [0.62, 0.17, 0.12, 0.08, 0.3], [0.5, 0.05, 0.11, 0.045, 0.3]],
+    who: 'The Warden of the Staff', aspect: 0.632, loose: [...GREED, [0.5, 0.05, 0.11, 0.045, 0.3]],
   },
+  sloth: { who: 'The Sleeping Warden', aspect: 783 / 1240, loose: GREED },
+  lust: { who: 'The Horned Warden', aspect: 642 / 1240, loose: ENVY },
+  gluttony: { who: 'The Tusked Warden', aspect: 648 / 1240, loose: mirrored(ENVY) },
+  pride: { who: 'The Crowned Warden', aspect: 933 / 1240, loose: mirrored(WRATH) },
 };
 
-/** Whose drawing a mode shows. The sins that have none yet borrow the Warden, in their own colour. */
+/** What the painter needs of a picture. Our own drawings lie with the page, the user's come from the server of this PC. */
+export type Shown = Pick<Figure, 'aspect' | 'loose' | 'marks'> & { src: string; ink?: string };
+export const shown = (name: Drawn): Shown => ({ ...FIGURES[name], src: `/scene/figures/${name}.webp`, ink: FIGURES[name].marks && `/scene/figures/${name}-marks.webp` });
+/** Nobody knows where hair and coat are in a picture the user brings: only its outer parts move, the more the lower they are. */
+export const EDGES: readonly Part[] = [[0.06, 0.74, 0.2, 0.2, 0.75], [0.94, 0.74, 0.2, 0.2, 0.75], [0.05, 0.36, 0.14, 0.2, 0.5], [0.95, 0.36, 0.14, 0.2, 0.5]];
+
+/** Whose drawing a mode shows. A mode of your own borrows the Warden, in its own colour. */
 export function figureOf(mode: string): { name: Drawn; borrowed: boolean } {
   return Object.keys(FIGURES).includes(mode) ? { name: mode as Drawn, borrowed: false } : { name: 'wrath', borrowed: true };
 }
@@ -125,11 +138,11 @@ function looseness(parts: readonly Part[], im: HTMLImageElement): HTMLCanvasElem
 export type Painter = { draw: (o: { t: number; power: number; born: number; accent: string }) => void; size: (w: number, h: number) => void; end: () => void };
 
 /** Gives back null where WebGL is not to be had; the page then shows the plain picture. */
-export async function painter(canvas: HTMLCanvasElement, name: Drawn, turn: number): Promise<Painter | null> {
+export async function painter(canvas: HTMLCanvasElement, f: Shown, turn: number): Promise<Painter | null> {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) return null;
-  const f = FIGURES[name], im = new Image();
-  im.src = `/scene/figures/${name}.webp`;
+  const im = new Image();
+  im.src = f.src;
   await im.decode();
   const make = (type: number, source: string): WebGLShader => {
     const s = gl.createShader(type)!;
@@ -149,9 +162,9 @@ export async function painter(canvas: HTMLCanvasElement, name: Drawn, turn: numb
   gl.bindAttribLocation(p, 0, 'a');
   gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
   let ink: HTMLImageElement | null = null;
-  if (f.marks) {
+  if (f.ink) {
     ink = new Image();
-    ink.src = `/scene/figures/${name}-marks.webp`;
+    ink.src = f.ink;
     await ink.decode();
   }
   const texture = (unit: number, source: TexImageSource, premultiply: boolean): void => {

@@ -22,7 +22,7 @@ def _head(skill: Path) -> str:
 
 def test_every_folder_is_a_skill_with_a_source():
     folders = {p.name for p in FOLDER.iterdir() if p.is_dir()}
-    assert folders == {s.name for s in SKILLS} == set(LOCK) | {"lostvayne-orchestrator"}
+    assert folders == {s.name for s in SKILLS} == set(LOCK) | {"lostvayne-orchestrator", "picture-maker"}
 
 
 @pytest.mark.parametrize("skill", SKILLS, ids=lambda p: p.name)

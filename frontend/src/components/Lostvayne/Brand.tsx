@@ -1,6 +1,8 @@
 /** The Lostvayne logo and its icons: blades and diamonds, like the dragon's own spikes. */
 import type React from 'react';
-import { FINE, FINE_WIDTH, RING_CORES, RING_PATH, RING_SCALE } from '../../lib/brandShapes';
+import { FINE, FINE_WIDTH, RING_SCALE } from '../../lib/brandShapes';
+import { MARKS } from '../../lib/marks';
+import type { Beast } from '../../lib/pet';
 
 const Letters = ({ glow }: { glow?: boolean }) => (
   <>
@@ -9,13 +11,20 @@ const Letters = ({ glow }: { glow?: boolean }) => (
     ))}
   </>
 );
+/** The ring of a sin: its beast, bitten into its own tail. The same animal as in the centre. */
+const Ring = ({ beast }: { beast: Beast }) => (
+  <>
+    <path fillRule="evenodd" d={MARKS[beast].d} />
+    {MARKS[beast].cores.map(([cx, cy, r], k) => <circle key={k} cx={cx} cy={cy} r={r} style={{ '--k': k } as React.CSSProperties} />)}
+  </>
+);
 const BOX = `-12 -22 ${FINE_WIDTH + 54} 150`, BLADE = `M2 109L${FINE_WIDTH - 6} 112.4L${FINE_WIDTH + 34} 117.5L${FINE_WIDTH - 20} 117.2L2 115Z`;
 
 /**
  * The name. Its letters rise out of a drawn blade, their feet glow like steel in the fire, and light runs along the edge.
- * The O is the dragon ring, which wakes and turns with what Lostvayne is doing.
+ * The O is the ring of the sin that is on, which wakes and turns with what Lostvayne is doing.
  */
-export function Wordmark() {
+export function Wordmark({ beast = 'dragon' }: { beast?: Beast }) {
   return (
     <div className="lv-word" role="img" aria-label="Lostvayne">
       <svg className="glow" viewBox={BOX} aria-hidden="true"><Letters glow /><path d={BLADE} /></svg>
@@ -35,10 +44,7 @@ export function Wordmark() {
         {FINE.map(({ ch, x }) => ch === 'O' && (
           <g key="ring" transform={`translate(${x} -9) scale(${RING_SCALE})`}>
             <g className="lv-ring">
-              <path d={RING_PATH} />
-              {RING_CORES.map(([cx, cy, r], k) => (
-                <circle key={k} cx={cx} cy={cy} r={r} style={{ '--k': k } as React.CSSProperties} />
-              ))}
+              <Ring beast={beast} />
             </g>
           </g>
         ))}
@@ -78,14 +84,11 @@ export function Sword() {
   );
 }
 
-/** The dragon emblem on its hilt, around the microphone. */
-export function Emblem() {
+/** The ring around the microphone. */
+export function Emblem({ beast = 'dragon' }: { beast?: Beast }) {
   return (
     <svg className="lv-emblem" viewBox="0 0 100 100" aria-hidden focusable="false">
-      <path d={RING_PATH} />
-      {RING_CORES.map(([cx, cy, r], k) => (
-        <circle key={k} cx={cx} cy={cy} r={r} style={{ '--k': k } as React.CSSProperties} />
-      ))}
+      <Ring beast={beast} />
     </svg>
   );
 }

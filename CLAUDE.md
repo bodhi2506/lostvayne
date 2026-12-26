@@ -34,7 +34,8 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - `circle.py` + `marks.py` + `screen_text.py`: outlines (`Trace.kind`), off by default (`circle` in desktop.json). Windows' text recognition through
   `read_screen.ps1` (stdin, nothing on the disk), questions to Ollama on this PC only (`_here`). `Circle.kept`: the marks, in memory. Never logged.
 - Page: `Figure.tsx` + `lib/figure.ts` (one drawing warped in WebGL, marks of the battle form from `<sin>-marks.webp`), made by `scripts/make_figures.py`.
-  Sloth, Lust, Gluttony and Pride have no drawing yet: `scripts/draw_figures.py` (needs the user's key in `env/huggingface.env`, never print it), then CUTS and FIGURES. Our own designs, never the manga's characters.
+  Sloth, Lust, Gluttony and Pride are the other three dressed up (`scripts/dress_figures.py`: dyes, mask of the beast) until there is a real `assets/art/figures/<sin>.png`,
+  which wins by itself: `scripts/draw_figures.py` (needs the user's key in `env/huggingface.env`, never print it), then CUTS and FIGURES. Our own designs, never the manga's characters.
 - `suggest.py`: the list on the page, from the kept talks (`context/conversations`), without a model. Tests against the running app end up in these talks: take them out.
 - `motion.py`: the spring and the precise clock (`fine`) for the notch, the sword and the marks; each has its own beat (`DragonWidget._beat`).
 - `speaker.py`: the only place that opens or closes sound. PortAudio dies (0xc0000374) when two threads close the same stream; `sd.wait()` closes it too.
@@ -73,6 +74,10 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 
 ## Look
 - `docs/design-notes.md`: research, colours, motion, the Warden. Read it before changing the look.
+- The creatures: `lib/mesh.ts` (building set), `lib/beasts.ts` (seven models on the same ring), `dragonOrb.ts` draws them (`wear(beast)`). After changing one run
+  `scripts/make_marks.py` (ring marks for name and microphone) and `scripts/film_orb.py --beast <name>` (the widget; serve the page with vite, set `ULTRON_FILM_URL`).
+- The user's own pictures: `server/own_pictures.py`, `lib/ownPictures.ts`, `Own.tsx`. They live in `<data folder>/pictures`, never in the project; `scripts/check_public.py`
+  refuses any figure that is not one of ours. Do not add characters or logos that belong to others, not even as an example.
 - `frontend/src/lib/dragonOrb.ts` (WebGL2 dragon), `storm.ts` (lightning and `burst`), `seals.ts`, `launchPage.ts`; page parts in `frontend/src/components/Lostvayne`.
 - `scripts/film_orb.py` films the dragon into `src/ultron/orb_frames` for the widget (`orb_window.py`); run it after changing the model, one mood at a time.
 - `scripts/paint_scene.py` paints the sky, ruins, ground and brush; `cut_art.py` cuts out the drawings; `make_launch_sound.py` composes the music; `readme_pictures.py` makes the README pictures.
@@ -117,7 +122,8 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - `.claude/skills` comes with the repository (list, sources and rules in its README). `.claude` is also a Claude Code plugin folder: `claude_mode.skills_dir()` gives it to
   every task when there is no library in `ULTRON_SKILLS_DIR`. Add one with `npx skills add <owner/repo> --skill <name> --agent claude-code --copy`, read it, put its
   licence in `.claude/licenses`, list it in the README, run `tests/test_skills_folder.py`. Refused: `allowed-tools`, hooks, commands that run while loading.
-- A bigger library of your own: `scripts/skills_scan.py` checks a folder of cloned skill projects, `scripts/skills_library.py` builds it.
+- A bigger library of your own: `scripts/skills_scan.py` checks a folder of cloned skill projects, `scripts/skills_library.py` builds it
+  together with our own two (`scripts/skills_own/skill-orchestrator` says which skill belongs to which job, `.claude/skills/picture-maker`). It takes hooks, permissions and advertising out.
 
 ## Before publishing
 - `python scripts/check_public.py` (also the pre-push hook: `git config core.hooksPath .githooks`). Nothing personal in code, tests, notes or pictures.

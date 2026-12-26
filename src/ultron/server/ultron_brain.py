@@ -1852,10 +1852,16 @@ class _ModeRequest(BaseModel):
     reset: bool = False
 
 
+def _all_modes() -> dict[str, Any]:
+    from ultron.server import own_pictures
+
+    return {"current": modes.current()["name"], "modes": modes.everything(), "pictures": own_pictures.listed()}
+
+
 @ultron_router.get("/v1/ultron/modes")
 def ultron_modes(request: Request) -> dict[str, Any]:
     _check(request)
-    return {"current": modes.current()["name"], "modes": modes.everything()}
+    return _all_modes()
 
 
 @ultron_router.post("/v1/ultron/modes")
@@ -1864,12 +1870,85 @@ def ultron_set_mode(req: _ModeRequest, request: Request) -> dict[str, Any]:
     _check(request, json_body=True)
     try:
         if req.name and (req.change or req.reset):
+            if req.reset and req.name == modes.OWN:  # gone for good, and its pictures with it
+                from ultron.server import own_pictures
+
+                own_pictures.forget(modes.OWN)
             modes.change(req.name, None if req.reset else req.change)
         if req.current:
             modes.choose(req.current)
     except ValueError as exc:
         raise HTTPException(status_code=422 if req.name == modes.OWN else 404, detail=str(exc)) from exc
-    return {"current": modes.current()["name"], "modes": modes.everything()}
+    return _all_modes()
+
+
+@ultron_router.get("/v1/ultron/pictures/{mode}/{part}")
+def ultron_picture(mode: str, part: str, request: Request) -> Response:
+    """A picture the user chose for a mode. It is on this PC only, so only this PC's own page gets it."""
+    _check(request)
+    from ultron.server import own_pictures
+
+    try:
+        return Response(own_pictures.read(mode, part), media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin"})
+    except (KeyError, OSError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail="No such picture") from exc
+
+
+@ultron_router.post("/v1/ultron/pictures/{mode}/{kind}")
+async def ultron_keep_picture(mode: str, kind: str, request: Request) -> dict[str, Any]:
+    _check(request)
+    from starlette.concurrency import run_in_threadpool
+
+    from ultron.server import own_pictures
+
+    if not request.headers.get("content-type", "").lower().startswith("image/"):
+        raise HTTPException(status_code=415, detail="PNG, JPG and WebP work.")
+    data = bytearray()
+    async for piece in request.stream():
+        data += piece
+        if len(data) > own_pictures.MOST_BYTES:
+            raise HTTPException(status_code=413, detail="That picture is larger than 20 MB. Please take a smaller one.")
+    try:
+        await run_in_threadpool(own_pictures.keep, mode, kind, bytes(data))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="No such mode") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=507, detail="I could not save the picture. Is the disk full?") from exc
+    return _all_modes()
+
+
+class _Spot(BaseModel):
+    x: float
+    y: float
+
+
+@ultron_router.post("/v1/ultron/picture-eyes/{mode}")
+def ultron_picture_eyes(mode: str, spot: _Spot, request: Request) -> dict[str, Any]:
+    """The user showed where the eyes are in their picture."""
+    _check(request, json_body=True)
+    from ultron.server import own_pictures
+
+    try:
+        own_pictures.eyes_at(mode, spot.x, spot.y)
+    except (KeyError, OSError) as exc:
+        raise HTTPException(status_code=404, detail="No such picture") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _all_modes()
+
+
+@ultron_router.delete("/v1/ultron/pictures/{mode}/{kind}")
+def ultron_remove_picture(mode: str, kind: str, request: Request) -> dict[str, Any]:
+    _check(request)
+    from ultron.server import own_pictures
+
+    try:
+        own_pictures.remove(mode, kind)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail="No such picture") from exc
+    return _all_modes()
 
 
 @ultron_router.post("/v1/ultron/mute")

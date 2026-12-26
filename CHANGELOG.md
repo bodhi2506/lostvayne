@@ -1,5 +1,15 @@
 # What changed
 
+## 27 December 2026
+
+- **Every sin has a creature of its own**, in 3D, in the middle of the page and floating on your desktop: dragon, serpent, fox, bear, goat, boar and lion. All of them
+  bite their own tail, and all carry the same lights.
+- **The ring in the name and around the microphone** is the same animal: its outline is traced from the 3D model.
+- **Seven figures.** Sloth, Lust, Gluttony and Pride now stand there themselves, in their own colours, with the mask of their beast and panels of their own.
+- **Your own pictures**, only for you: choose a figure and a mark for any mode. Lostvayne cuts them out, lets the figure move, prints the panels and turns the mark in
+  the middle of the ring. They stay on your PC, outside the project.
+- **Skills**: an orchestrator that knows which skill belongs to which job, and a skill for making pictures. Advertising inside skills is taken out when the library is built.
+
 ## 26 December 2026
 
 The evening:

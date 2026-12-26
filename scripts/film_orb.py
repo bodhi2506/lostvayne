@@ -1,6 +1,7 @@
 """Film the page's 3D dragon into the frames of the floating desktop widget.
 
   .venv/Scripts/python.exe scripts/film_orb.py [mood ...]      (the page must be served: ULTRON_FILM_URL)
+  .venv/Scripts/python.exe scripts/film_orb.py --beast fox     (the creature of another sin: fewer moods, smaller, all in one file)
 
 The model lives in frontend/src/lib/dragonOrb.ts and is drawn by the graphics chip in a hidden Chrome. Each mood
 becomes one seamless loop in src/ultron/orb_frames: pictures of SIZE pixels, the premultiplied colours on the left
@@ -38,16 +39,21 @@ MOODS = {
     "error": ("error", 60, 0, "#b13ad2", 0, 0, False, 0.9),
     "birth": ("wake", 46, 0, RED, 0, 0, False, 1.0),  # played once: the lights catch fire one by one
 }
-OPEN = """async ([state, n, tumbles, accent, amp, listen, calm, smoke, birth, px, step]) => {
+# The other sins: what is seen every day. For the rest the widget takes the closest one (orb_window.py)
+BEASTS = ("serpent", "fox", "grizzly", "goat", "boar", "lion")
+FEWER = {"idle": 160, "hearing": 64, "thinking": 60, "speaking": 64, "paused": 16}
+SMALLER = 240
+OPEN = """async ([state, n, tumbles, accent, amp, listen, calm, smoke, birth, px, step, beast]) => {
   const { DragonOrb, LOOKS } = await import('/src/lib/dragonOrb.ts');
   const c = document.createElement('canvas'); c.width = c.height = px * 2;
   const orb = DragonOrb.create(c); if (!orb) throw new Error('no 3D');
-  const speed = LOOKS[state].speed;
+  orb.wear(beast);
+  const speed = LOOKS[state].speed, scale = beast === 'dragon' ? 0.92 : 0.85; // ears, horns and a mane need room
   if (tumbles) LOOKS[state].speed = 2 * Math.PI * tumbles / (n * step);
   const voice = (t, k) => k * (0.35 + 0.65 * Math.abs(Math.sin(2 * Math.PI * 3 * t)) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 0.8 * t)));
   const shot = (t, dt, born) => orb.render({ t, dt, state, amp: voice(t, amp), listen: voice(t, listen), sinceWake: Infinity, sinceDone: Infinity,
-    accent, pointer: [0, 0], calm, vivid: calm ? 0.45 : 1, cloud: smoke, storm: calm ? 0 : 0.6, web: calm ? 0.35 : 1, scale: 0.92, born });
-  for (let i = 0; i < 80; i++) shot(1 + i * step, step, birth ? 0 : undefined);   // settle in
+    accent, pointer: [0, 0], calm, vivid: calm ? 0.45 : 1, cloud: smoke, storm: calm ? 0 : 0.6, web: calm ? 0.35 : 1, scale, born });
+  for (let i = 0; i < 80; i++) shot(1 + i * step, step, birth ? 0 : beast === 'dragon' ? undefined : 1);   // settle in
   orb.free = 0;
   for (let i = 0; i < 30 && tumbles; i++) shot(5 + i * step, step);
   window.film = { orb, shot, px, step, close() { LOOKS[state].speed = speed; orb.gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
@@ -67,38 +73,54 @@ SHOOT = """async ([from, to, birth]) => {
 }"""
 
 
-def packed(frames: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def packed(frames: np.ndarray, quality: int = 84) -> tuple[np.ndarray, np.ndarray]:
     parts = []
     for f in frames:
         both = np.concatenate([f[..., :3], np.repeat(f[..., 3:], 3, axis=2)], axis=1)
         b = io.BytesIO()
-        Image.fromarray(both).save(b, "WEBP", quality=84, method=4)
+        Image.fromarray(both).save(b, "WEBP", quality=quality, method=4)
         parts.append(b.getvalue())
     return np.frombuffer(b"".join(parts), np.uint8), np.cumsum([0, *map(len, parts)])
 
 
+def shoot(page, beast: str, mood: str, n: int, size: int) -> np.ndarray:
+    state, _, tumbles, accent, amp, listen, calm, smoke = MOODS[mood]
+    birth = mood == "birth"
+    soft = 0 if birth else SOFT
+    page.evaluate(OPEN, [state, n, tumbles, accent, amp, listen, calm, smoke, birth, size, STEP, beast])
+    f = np.empty((n + soft, size, size, 4), np.uint8)
+    for at in range(0, n + soft, PART):
+        to = min(n + soft, at + PART)
+        f[at:to] = np.frombuffer(zlib.decompress(base64.b64decode(page.evaluate(SHOOT, [at, to, birth]))), np.uint8).reshape(-1, size, size, 4)
+    page.evaluate("window.film.close()")
+    for i in range(soft):  # the first frames grow out of the ones after the end
+        k = (i + 1) / (soft + 1)
+        f[i] = (f[i] * k + f[n + i] * (1 - k) + 0.5).astype(np.uint8)
+    return f[:n]
+
+
+def film_beast(page, beast: str) -> None:
+    out: dict[str, np.ndarray] = {}
+    for mood, n in FEWER.items():
+        out[f"{mood}_data"], out[f"{mood}_at"] = packed(shoot(page, beast, mood, n, SMALLER), 78)
+    np.savez(OUT / f"beast-{beast}.npz", **out)
+    print(f"{beast}: {sum(FEWER.values())} frames, {(OUT / f'beast-{beast}.npz').stat().st_size / 1e6:.1f} MB", flush=True)
+
+
 def main() -> None:
+    beasts = sys.argv[2:] or BEASTS if sys.argv[1:2] == ["--beast"] else ()
     only = sys.argv[1:]
     OUT.mkdir(exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True, args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         page = b.new_page()
         page.goto(URL, wait_until="domcontentloaded")
-        for mood, (state, n, tumbles, accent, amp, listen, calm, smoke) in MOODS.items():
-            if only and mood not in only:
+        for beast in beasts:
+            film_beast(page, beast)
+        for mood, (_, n, *_rest) in MOODS.items():
+            if beasts or (only and mood not in only):
                 continue
-            birth = mood == "birth"
-            soft = 0 if birth else SOFT
-            page.evaluate(OPEN, [state, n, tumbles, accent, amp, listen, calm, smoke, birth, SIZE, STEP])
-            f = np.empty((n + soft, SIZE, SIZE, 4), np.uint8)
-            for at in range(0, n + soft, PART):
-                to = min(n + soft, at + PART)
-                f[at:to] = np.frombuffer(zlib.decompress(base64.b64decode(page.evaluate(SHOOT, [at, to, birth]))), np.uint8).reshape(-1, SIZE, SIZE, 4)
-            page.evaluate("window.film.close()")
-            for i in range(soft):  # the first frames grow out of the ones after the end
-                k = (i + 1) / (soft + 1)
-                f[i] = (f[i] * k + f[n + i] * (1 - k) + 0.5).astype(np.uint8)
-            data, at = packed(f[:n])
+            data, at = packed(shoot(page, "dragon", mood, n, SIZE))
             np.savez(OUT / f"{mood}.npz", data=data, at=at, size=SIZE)
             print(f"{mood}: {n} frames, {len(data) / 1e6:.1f} MB", flush=True)
         b.close()

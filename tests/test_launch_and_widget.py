@@ -121,3 +121,21 @@ def test_the_dragon_wears_the_colour_of_the_mode(film, monkeypatch):
     assert (green[..., :3] <= green[..., 3:]).all() and (green[..., 3] == red[1][..., 3]).all()
     film.wear("#ff2a1f")
     assert (film.frame("speaking", 10, 150) == red[1]).all()
+
+
+def test_every_sin_floats_as_its_own_creature(film, monkeypatch):
+    from ultron.modes import MODES
+    from ultron.ultron_desktop import UltronApp
+
+    monkeypatch.setattr(film, "prepare", lambda size: None)
+    dragon, seen = film.frame("hearing", 0, 150).copy(), []
+    for m in MODES.values():
+        film.wear("#ff2a1f", m["beast"])
+        for mood in UltronApp.COLORS:  # whatever the app may show, there is a picture
+            f = film.frame(mood, 7, 150)
+            assert f.shape == (150, 150, 4) and f[..., 3].max() > 150 and (f[..., :3] <= f[..., 3:]).all()
+        seen.append(film.frame("hearing", 0, 150).astype(int))
+    assert all(np.abs(a - b).mean() > 1.5 for i, a in enumerate(seen) for b in seen[:i]), "no two alike"
+    film.wear("#ff2a1f", "a beast nobody filmed")
+    assert (film.frame("hearing", 0, 150) == dragon).all()
+    film.wear("#ff2a1f")
