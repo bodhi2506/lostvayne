@@ -1,9 +1,11 @@
 /**
- * The world behind the page, set like the panels of a comic: a painted night, the Warden of the Ring as the big figure,
- * ink sketches in slanted panels, and lettering that slides behind the dragon. Pictures only, so it is hidden from readers.
+ * The world behind the page, set like the panels of a comic: a painted night, the figure of the sin that is on,
+ * panels that cut across, and lettering that slides behind the dragon. Pictures only, so it is hidden from readers.
  */
 import { memo, useEffect, useState } from 'react';
+import { figureOf } from '../../lib/figure';
 import { type Look, turnViolet, wordsOf } from '../../lib/look';
+import { Figure } from './Figure';
 import { Beast, type Mode, nameOf } from './Modes';
 
 const painted = new Map<string, Promise<string>>();
@@ -52,7 +54,7 @@ function Slide({ words, from, slow }: { words: string[]; from: number; slow?: bo
   );
 }
 
-export const Stage = memo(function Stage({ look, turn }: { look: Look; turn: number }) {
+export const Stage = memo(function Stage({ look, turn, mode, accent, battle, live }: { look: Look; turn: number } & Parameters<typeof Figure>[0]) {
   const words = wordsOf(look.words);
   return (
     <div className="lv-scene" aria-hidden="true">
@@ -61,27 +63,12 @@ export const Stage = memo(function Stage({ look, turn }: { look: Look; turn: num
       {look.world === 'kingdom' && <Painting src="/scene/ruins.webp" turn={turn} />}
       {look.world === 'kingdom' && <Painting src="/scene/ground.webp" turn={turn} />}
       {look.hero !== 'none' && (
-        <div className="lv-warden">
-          <Painting src="/scene/warden.webp" turn={turn} className="lv-calm" />
-          <Painting src="/scene/unleashed.webp" turn={turn} className="lv-unleashed" />
-          <i className="lv-charge" />
-          <i className="lv-charge" />
-        </div>
+        <Figure mode={mode} accent={accent} turn={turn} battle={battle} live={live} />
       )}
       <div className="lv-shade" />
     </div>
   );
 });
-
-/** The ink sketch beside the first words. */
-export function Sketch({ turn }: { turn: number }) {
-  return (
-    <figure className="lv-panel" aria-hidden="true">
-      <Painting src="/scene/strike.webp" turn={turn} />
-      <figcaption>The Warden of the Ring</figcaption>
-    </figure>
-  );
-}
 
 export type Cut = { kind: 'eyes' | 'strike'; key: number } | { kind: 'mode'; key: number; mode: Mode } | null;
 
@@ -91,7 +78,7 @@ export function CutIn({ cut }: { cut: Cut }) {
   const word = cut.kind === 'strike' ? 'Full Counter' : cut.kind === 'mode' ? nameOf(cut.mode) : '';
   return (
     <div key={cut.key} className={`lv-cut lv-cut-${cut.kind}`} aria-hidden="true">
-      <img src={`/scene/${cut.kind === 'strike' ? 'strike' : 'eyes'}.webp`} alt="" />
+      <img src={cut.kind === 'mode' ? `/scene/figures/${figureOf(cut.mode.name).name}-eyes.webp` : `/scene/${cut.kind}.webp`} alt="" />
       {cut.kind === 'mode' && <Beast beast={cut.mode.beast} />}
       {word && <b>{word}{cut.kind === 'mode' && <small>{cut.mode.title}</small>}</b>}
     </div>

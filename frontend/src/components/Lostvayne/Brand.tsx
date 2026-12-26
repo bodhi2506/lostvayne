@@ -1,14 +1,39 @@
 /** The Lostvayne logo and its icons: blades and diamonds, like the dragon's own spikes. */
 import type React from 'react';
-import { RING_CORES, RING_PATH, RING_SCALE, WORD, WORD_WIDTH } from '../../lib/brandShapes';
+import { FINE, FINE_WIDTH, RING_CORES, RING_PATH, RING_SCALE } from '../../lib/brandShapes';
 
-/** The name; its O is the dragon ring, which wakes and turns with what Lostvayne is doing. */
+const Letters = ({ glow }: { glow?: boolean }) => (
+  <>
+    {FINE.map(({ ch, x, d }, i) => ch !== 'O' && (
+      <g key={i} transform={`translate(${x} 0)`}><path className={glow ? '' : 'lv-letter'} d={d} style={{ '--i': i } as React.CSSProperties} /></g>
+    ))}
+  </>
+);
+const BOX = `-12 -22 ${FINE_WIDTH + 54} 150`, BLADE = `M2 109L${FINE_WIDTH - 6} 112.4L${FINE_WIDTH + 34} 117.5L${FINE_WIDTH - 20} 117.2L2 115Z`;
+
+/**
+ * The name. Its letters rise out of a drawn blade, their feet glow like steel in the fire, and light runs along the edge.
+ * The O is the dragon ring, which wakes and turns with what Lostvayne is doing.
+ */
 export function Wordmark() {
   return (
-    <svg className="lv-word" viewBox={`-8 -18 ${WORD_WIDTH + 8} 136`} role="img" aria-label="Lostvayne">
-      {WORD.map(({ ch, x, d }, i) =>
-        ch === 'O' ? (
-          <g key={i} transform={`translate(${x} -9) scale(${RING_SCALE})`}>
+    <div className="lv-word" role="img" aria-label="Lostvayne">
+      <svg className="glow" viewBox={BOX} aria-hidden="true"><Letters glow /><path d={BLADE} /></svg>
+      <svg viewBox={BOX} aria-hidden="true">
+        <defs>
+          <linearGradient id="lv-metal" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="0" y2="104">
+            <stop offset="0" style={{ stopColor: '#fffaf3' }} />
+            <stop offset=".42" style={{ stopColor: 'color-mix(in srgb,var(--acc) 14%,#f7e6d8)' }} />
+            <stop offset=".74" style={{ stopColor: 'color-mix(in srgb,var(--acc) 62%,#ffd9b4)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--acc)' }} />
+          </linearGradient>
+          <linearGradient id="lv-shine"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".95" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <clipPath id="lv-cutout">{FINE.map(({ ch, x, d }, i) => ch !== 'O' && <path key={i} d={d} transform={`translate(${x} 0)`} />)}</clipPath>
+        </defs>
+        <g fill="url(#lv-metal)"><Letters /></g>
+        <g clipPath="url(#lv-cutout)"><rect className="shine" x="-150" y="-20" width="110" height="140" fill="url(#lv-shine)" /></g>
+        {FINE.map(({ ch, x }) => ch === 'O' && (
+          <g key="ring" transform={`translate(${x} -9) scale(${RING_SCALE})`}>
             <g className="lv-ring">
               <path d={RING_PATH} />
               {RING_CORES.map(([cx, cy, r], k) => (
@@ -16,13 +41,12 @@ export function Wordmark() {
               ))}
             </g>
           </g>
-        ) : (
-          <g key={i} transform={`translate(${x} 0)`}>
-            <path className="lv-letter" d={d} style={{ '--i': i } as React.CSSProperties} />
-          </g>
-        ),
-      )}
-    </svg>
+        ))}
+        <path className="edge" d={BLADE} />
+        <path className="glint" pathLength="1000" d={`M2 109L${FINE_WIDTH - 6} 112.4L${FINE_WIDTH + 34} 117.5`} />
+      </svg>
+      {[8, 29, 47, 66, 88].map((x, i) => <i key={x} style={{ left: `${x}%`, '--i': i } as React.CSSProperties} />)}
+    </div>
   );
 }
 

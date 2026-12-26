@@ -17,14 +17,23 @@ export function Companion({ live, beast, accent }: { live: RefObject<() => Live>
     const el = canvas.current!, c = el.getContext('2d')!, still = matchMedia('(prefers-reduced-motion: reduce)');
     const k = Math.min(2.5, Math.max(1.5, devicePixelRatio || 1));
     el.width = el.height = BOX * k;
-    let raf = 0, last = performance.now(), shown = 0, pointer = innerWidth / 2;
+    let raf = 0, last = performance.now(), shown = 0, pointer = innerWidth / 2, looked = 0, away: [number, number] | undefined;
+    const words = (): [number, number] | undefined => {
+      const f = field.current!.getBoundingClientRect(), r = document.querySelector('.jv-live')?.firstChild;
+      if (!r) return undefined;
+      const range = document.createRange();
+      range.selectNodeContents(r.parentElement!);
+      const b = range.getBoundingClientRect();
+      return b.width && b.bottom > f.bottom - 84 ? [b.left - f.left - 46, b.right - f.left + 46] : undefined;
+    };
     const seen = (e: PointerEvent) => { pointer = e.clientX; };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const p = pet.current, dt = Math.min(0.05, (now - last) / 1000), l = live.current(), width = field.current!.clientWidth, e = ember.current;
       if (now - shown < 1000 / (e.on ? 40 : fps(p, still.matches)) - 4) return;
       last = shown = now;
-      const w = { width, mood: l.mood, level: l.level, look: e.on ? e.x : pointer, calm: still.matches };
+      if (now - looked > 500) { looked = now; away = e.on ? undefined : words(); } // it does not walk over what is written there
+      const w = { width, mood: l.mood, level: l.level, look: e.on ? e.x : pointer, calm: still.matches, away };
       if (e.on && !p.held && p.y === 0) p.goal = e.x; // it runs after the ember
       step(p, w, dt);
       if (e.on) {

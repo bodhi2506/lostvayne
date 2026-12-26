@@ -94,9 +94,65 @@ def word() -> tuple[float, list[dict]]:
     return x, out
 
 
+# -- the fine letters at the top of the page: thick strokes against hair-thin ones, every end cut to a point, and the foot of the
+# L runs under the whole name as the blade of the sword it is called after -------------------------------------------------------
+
+
+def _stem(x: float, wide: float = 10.0, top: float = 0.0, foot: float = 100.0) -> list[tuple[float, float]]:
+    """Upright, and flared at both ends."""
+    return [(x - 5.5, top), (x + wide + 5.5, top), (x + wide, top + 9), (x + wide, foot - 9), (x + wide + 5.5, foot), (x - 5.5, foot), (x, foot - 9), (x, top + 9)]
+
+
+def _flow(points: list[tuple[float, float, float]], steps: int = 14) -> list[tuple[float, float]]:
+    """A stroke of the pen through (x, y, width), as an outline."""
+    p = [points[0], *points, points[-1]]
+    mid = []
+    for i in range(1, len(p) - 2):
+        for j in range(steps):
+            t = j / steps
+            mid.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3) for a, b, c, d in zip(*p[i - 1 : i + 3])))
+    mid.append(points[-1])
+    one, two = [], []
+    for i, (x, y, w) in enumerate(mid):
+        (x0, y0, _), (x1, y1, _) = mid[max(0, i - 1)], mid[min(len(mid) - 1, i + 1)]
+        n = math.hypot(x1 - x0, y1 - y0) or 1
+        dx, dy = -(y1 - y0) / n * w / 2, (x1 - x0) / n * w / 2
+        one.append((x + dx, y + dy))
+        two.append((x - dx, y - dy))
+    return one + two[::-1]
+
+
+FINE: dict[str, tuple[float, list[list[tuple[float, float]]]]] = {
+    "L": (50, [_stem(0), [(8, 95.5), (44, 95.5), (54, 82), (52, 100), (8, 100)]]),
+    "S": (46, [_flow([(43, 25, 1), (39, 9, 5), (25, 1.5, 4), (8, 12, 8), (7, 31, 11), (24, 48, 14), (41, 65, 12), (41, 87, 8.5), (24, 98.5, 4), (6, 92, 5), (0, 74, 1)])]),
+    "T": (58, [_stem(24), [(-3, 0), (61, 0), (64, 17), (55, 4.5), (3, 4.5), (-6, 17)]]),
+    "V": (62, [[(-7, 0), (17, 0), (12, 6), (34, 80), (54, 6), (47, 0), (69, 0), (60, 6), (32, 106), (2, 6)]]),
+    "A": (66, [[(33, -8), (64, 94), (71, 100), (46, 100), (52, 94), (28, 18), (9, 94), (16, 100), (-5, 100), (4, 94), (31, 2)], [(12, 66), (54, 66), (49, 70.5), (11, 70.5)]]),
+    "Y": (60, [[(-7, 0), (17, 0), (12, 6), (32, 47), (50, 6), (43, 0), (65, 0), (56, 6), (36, 53), (36, 91), (41.5, 100), (20.5, 100), (26, 91), (26, 55), (2, 6)]]),
+    "N": (64, [[(-5, 0), (13, 0), (55, 78), (55, 9), (49, 0), (66, 0), (60, 9), (60, 108), (52, 98), (6, 14), (6, 91), (12, 100), (-6, 100), (1, 91), (1, 7)]]),
+    "E": (50, [_stem(0), [(8, 0), (49, 0), (52, 17), (44, 4.5), (8, 4.5)], [(8, 46.5), (33, 46.5), (39, 38), (39, 60), (33, 51), (8, 51)], [(8, 95.5), (44, 95.5), (54, 82), (52, 100), (8, 100)]]),
+}  # fmt: skip
+
+
+def fine() -> tuple[float, list[dict]]:
+    x, out = 8.0, []
+    for i, ch in enumerate(WORD):
+        if ch == "O":
+            out.append({"ch": "O", "x": x - 17, "d": ""})
+            x += RING_W - 17
+            continue
+        w, shapes = FINE[ch]
+        pair = WORD[i - 1 : i + 1]
+        x += {"VA": -24, "AY": -20, "TV": -6, "YN": -6}.get(pair, 0)
+        out.append({"ch": ch, "x": x, "d": "".join(_path(s) for s in shapes)})
+        x += w + 22
+    return x - 12, out
+
+
 def write_shapes() -> None:
     shapes, cores, eye = ring_shapes()
     width, letters = word()
+    fine_width, fine_letters = fine()
     ring = "".join(_path(s) for s in shapes)
     ts = [
         "// Made by scripts/make_brand.py from the dragon's own geometry. Change it there.",
@@ -108,6 +164,11 @@ def write_shapes() -> None:
         f"export const RING_SCALE = {RING_W / 100:.2f};",
         "export const WORD: ReadonlyArray<{ ch: string; x: number; d: string }> = [",
         *(f"  {{ ch: '{c['ch']}', x: {c['x']:.1f}, d: '{c['d']}' }}," for c in letters),
+        "];",
+        f"export const FINE_WIDTH = {fine_width:.0f};",
+        "/** The fine letters at the top of the page. */",
+        "export const FINE: ReadonlyArray<{ ch: string; x: number; d: string }> = [",
+        *(f"  {{ ch: '{c['ch']}', x: {c['x']:.1f}, d: '{c['d']}' }}," for c in fine_letters),
         "];",
         "",
     ]

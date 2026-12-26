@@ -10,6 +10,10 @@ The evening:
 - **Voices**: fourteen to choose from, with a button to listen first. "This PC" works without the internet, and sounds natural with the small Kitten voice.
 - **Hold to talk**: keep Ctrl+Alt+Space down while you speak. Esc throws it away. A tap still calls it.
 - **A live notch at the top of the screen**, with the seal of the sin that is on: Listening, Thinking, Speaking, Say yes or no, and the words. Clicks go through it.
+- **A new page**: the name in fine letters over a sword's edge, a page of manga in ink beside the greeting, and an upright figure that breathes, with wind in hair and coat and black flames behind it. Wrath stands in his battle form, its marks climb while he thinks. Envy has her own figure, the others borrow the Warden until theirs are drawn (`assets/art/figures/README.md`).
+- **The list goes on from your earlier talks**: the last topic, what you ask often, what you ask at this hour. Worked out on this PC, gone when you say forget.
+- **The live notch glides**: 60 pictures a second instead of 13, on a spring, and its words fade.
+- **Holding Ctrl+Alt can work while muted**, if you allow it: the microphone is open only as long as you hold the keys.
 - **Hold Ctrl+Alt to talk**, without a third key and without waiting: the first syllable is already in it. It also works while the window is open.
 - **Draw around anything** with Ctrl+Alt held, and ask about it, now or later. It is read and answered on this PC.
 - **A sword beside the mouse**: with your voice in its flame, spinning while it thinks, and you draw with its point. Always, with Ctrl+Alt, or never.

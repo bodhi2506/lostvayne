@@ -2,6 +2,7 @@
 
 The sheet holds five drawings (bust, standing figure, unleashed bust, ink strike, ink eyes). The first three stand on
 bright green, which becomes transparent; the ink sketches get two colours. Saved for the page and for the launch page of the app.
+The standing figure is the one of Wrath on the page: assets/art/figures/wrath.png, see make_figures.py.
 """
 
 import sys
@@ -64,8 +65,6 @@ art = {"warden": bust, "warden-full": full, "warden-unleashed": unleashed, "stri
 for name, im in art.items():
     im.save(A / f"{name}.png", optimize=True)
 for path, im in (
-    (PAGE / "warden.webp", wide(bust, 1000)),
-    (PAGE / "unleashed.webp", wide(unleashed, 1000)),
     (PAGE / "strike.webp", wide(duo(strike, (226, 120, 255), (96, 30, 170)), 760)),
     (PAGE / "eyes.webp", wide(duo(eyes, (255, 205, 120), (210, 75, 255)), 900)),
     (LAUNCH / "hero.webp", wide(full, 828)),

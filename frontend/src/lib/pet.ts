@@ -15,7 +15,7 @@ export type Pet = {
   mood: Mood; since: number; t: number;
   held: boolean; dizzy: number; blink: number; next: number; still: number;
 };
-export type World = { width: number; mood: Mood; level: number; look: number; calm: boolean };
+export type World = { width: number; mood: Mood; level: number; look: number; calm: boolean; away?: [number, number] }; // away: words are written there
 
 export const newPet = (x: number): Pet => ({ x, y: 0, vx: 0, vy: 0, dir: -1, goal: null, squash: 0, vs: 0, mood: 'idle', since: 0, t: 0, held: false, dizzy: 0, blink: 2, next: 5, still: 0 });
 
@@ -63,6 +63,10 @@ export function step(p: Pet, w: World, dt: number, chance: () => number = Math.r
     } else if (p.mood === 'idle' && !w.calm && (p.next -= dt) < 0) {
       p.next = 7 + chance() * 11;
       p.goal = p.x + (chance() - 0.5) * 260;
+    }
+    if (w.away && !w.calm) {
+      const [a, b] = w.away, to = p.goal ?? p.x;
+      if (to > a && to < b) p.goal = p.x <= a ? (p.goal === null ? null : a) : p.x >= b ? (p.goal === null ? null : b) : p.x - a < b - p.x && a > EDGE ? a : b;
     }
     if (p.goal !== null) {
       p.goal = Math.max(EDGE, Math.min(w.width - EDGE, p.goal));

@@ -1719,6 +1719,15 @@ def ultron_speak(req: _SpeakRequest, request: Request) -> Response:
     )
 
 
+@ultron_router.get("/v1/ultron/suggestions")
+def ultron_suggestions(request: Request) -> dict[str, Any]:
+    """What the page offers to say, from earlier talks. Worked out on this PC."""
+    _check(request)
+    from ultron import suggest
+
+    return {"items": suggest.suggestions()}
+
+
 @ultron_router.get("/v1/ultron/actions")
 def ultron_actions(request: Request, limit: int = 100) -> dict[str, Any]:
     _check(request)

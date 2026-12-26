@@ -13,7 +13,9 @@ import { VoicePicker } from '../components/Lostvayne/Voices';
 import type { Beast, Mood } from '../lib/pet';
 import { forCloud, PRIVATE } from '../lib/privacy';
 import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
-import { type Cut, CutIn, Sketch, Stage } from '../components/Lostvayne/Stage';
+import { Panels } from '../components/Lostvayne/Figure';
+import { type Cut, CutIn, Stage } from '../components/Lostvayne/Stage';
+import { Starters } from '../components/Lostvayne/Starters';
 import { cleanLook, LOOK, type Look, tone, turnOf } from '../lib/look';
 import { DIP_MS, isAnswer, isBack, isUnfinished, joinWords, listenFor, NEVER_MIND, tailOf, wantsHold } from '../lib/listening';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
@@ -153,13 +155,6 @@ function plainArgs(args: string): string {
 
 type Link = 'up' | 'waking' | 'off';
 const newTurn = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-
-const STARTERS = [
-  'What is using my memory?',
-  'Search GitHub for UI animation skills',
-  'What are my reminders?',
-  'What can you do for me?',
-];
 
 function systemPrompt(s: Settings): string {
   const length =
@@ -1553,8 +1548,8 @@ export function UltronPage() {
 
       <header className="jv-top">
         <div>
-          <Wordmark />
-          <p className="lv-sin">{sinOf(mode)}</p>
+          <Wordmark key={mode?.name} />
+          <p key={sinOf(mode)} className="lv-sin">{sinOf(mode)}</p>
         </div>
         <div className="jv-top-right">
           <SealPicker modes={modes} mode={mode} choose={(name) => sendMode({ current: name })} />
@@ -1581,7 +1576,7 @@ export function UltronPage() {
         </div>
       </header>
 
-      <Stage look={look} turn={turn} />
+      <Stage look={look} turn={turn} mode={mode?.name ?? 'wrath'} accent={accent} battle={battle} live={petLive} />
       <canvas ref={skyCanvas} className="lv-sky" aria-hidden="true" />
       <CutIn cut={cut} />
       <main className="jv-stage">
@@ -1589,16 +1584,9 @@ export function UltronPage() {
           <div ref={logRef} className="jv-log-body" aria-live="polite">
             {log.length === 0 && (
               <div className="lv-start">
-                <Sketch turn={turn} />
+                <Panels mode={mode?.name ?? 'wrath'} />
                 <h2>Your orders, Captain?</h2>
-                <p>Speak, type below, or start with one of these.</p>
-                <ul>
-                  {STARTERS.map((t) => (
-                    <li key={t}>
-                      <button type="button" onClick={() => void respond(t)}>{t}</button>
-                    </li>
-                  ))}
-                </ul>
+                <Starters link={link} say={(t) => void respond(t)} />
               </div>
             )}
             {log.map((l, i) => (

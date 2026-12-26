@@ -35,7 +35,7 @@ export function LookEditor({ look, change }: { look: Look; change: (l: Look) => 
             return (
               <button key={r.name} type="button" aria-pressed={ready === r.name} onClick={() => change({ ...l, text: look.text, words: look.words })}>
                 {l.world !== 'plain' && <img src="/scene/sky.webp" alt="" style={{ filter: `hue-rotate(${NIGHTS[l.night].turn}deg) brightness(1.25)` }} />}
-                {l.hero === 'none' ? <i /> : <img className="who" src={`/scene/${l.hero === 'battle' ? 'unleashed' : 'warden'}.webp`} alt="" />}
+                {l.hero === 'none' ? <i /> : <img className="who" src="/scene/figures/wrath.webp" alt="" />}
                 <b>{r.name}</b>
                 <small>{r.about}</small>
               </button>

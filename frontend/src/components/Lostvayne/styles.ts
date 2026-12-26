@@ -18,21 +18,15 @@ export const CSS = `
 .lv-scene{position:absolute;inset:0;z-index:-2;overflow:hidden}
 .lv-scene>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .lv-scene .lv-night{inset:-3%;width:106%;height:106%;animation:lv-drift 60s ease-in-out infinite alternate}
-.lv-warden{position:absolute;right:-.5%;bottom:-10%;height:98%;aspect-ratio:1000/1246;transform-origin:60% 100%;animation:lv-breathe 6s ease-in-out infinite,lv-enter 1.1s var(--out) both}
-.lv-warden img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:100% 100%;transition:opacity .28s;-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 30%);mask-image:linear-gradient(90deg,transparent 1%,#000 30%)}
-/* Assault Mode: in Wrath, in every mode while it works on something, or always: the user decides */
-.lv-warden .lv-unleashed{opacity:0;transform:scale(1.07);transform-origin:45% 78%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 13%);mask-image:linear-gradient(90deg,transparent 0,#000 13%)}
-.lv-battle .lv-unleashed{opacity:1}
-.lv-battle .lv-calm{opacity:0}
-.lv-charge{position:absolute;left:14%;top:52%;width:46%;aspect-ratio:1;margin:-23% 0 0 -23%;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,244,255,.85),rgba(206,120,255,.55) 22%,rgba(130,40,230,.22) 48%,transparent 70%);transition:opacity .28s}
-.lv-charge+.lv-charge{left:56%;top:77%;animation-delay:-.37s}
-.lv-battle .lv-charge{opacity:.35}
-.lv-battle.jv-thinking .lv-charge{opacity:.9;animation:lv-crackle .9s steps(6) infinite}
-@keyframes lv-crackle{0%,100%{transform:scale(1)}18%{transform:scale(1.22)}36%{transform:scale(.86)}61%{transform:scale(1.34)}80%{transform:scale(.95)}}
+/* the figure of the sin that is on (Figure.tsx). It stands on the lower edge, behind the panel of the PC */
+.lv-figure{position:absolute;right:clamp(0px,2.5vw,60px);bottom:-8%;height:97%;animation:lv-stand .9s var(--out) both}
+.lv-figure-envy{right:clamp(30px,6vw,130px);bottom:-9%;height:95%}
+@media (min-width:1600px){.lv-figure{right:-3.5vw}.lv-figure-envy{right:3vw}}
+.lv-figure canvas{position:absolute;left:var(--room);top:-12.5%;width:125%;height:125%}
+.lv-figure img{width:100%;height:100%;object-fit:contain}
+@keyframes lv-stand{from{translate:26px 0}}
 .lv-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,5,12,.78),rgba(7,5,12,.24) 30%,transparent 46%),linear-gradient(0deg,rgba(7,5,12,.94) 3%,rgba(7,5,12,.42) 20%,transparent 38%),linear-gradient(180deg,rgba(7,5,12,.72),transparent 20%)}
 @keyframes lv-drift{from{transform:translateX(-1.4%)}to{transform:translateX(1.4%) scale(1.02)}}
-@keyframes lv-breathe{50%{transform:scale(1.006,1.010)}}
-@keyframes lv-enter{from{opacity:0;translate:70px 0}}
 /* lettering that slides behind the dragon */
 .lv-type{position:absolute;left:-12%;right:-12%;top:50%;transform:translateY(-52%) rotate(-7deg);opacity:.62;transition:opacity .6s}
 .lv-type p{display:flex;width:max-content;margin:0;font:800 clamp(84px,17.5vh,190px)/.94 Bahnschrift,"Arial Narrow",Impact,sans-serif;font-stretch:condensed;letter-spacing:-.02em;white-space:nowrap;animation:lv-slide 90s linear infinite}
@@ -41,12 +35,21 @@ export const CSS = `
 .lv-type .full{color:color-mix(in srgb,var(--night) 22%,transparent);-webkit-text-stroke:0}
 .jv-thinking .lv-type,.jv-speaking .lv-type{opacity:1}
 @keyframes lv-slide{to{transform:translateX(-50%)}}
-/* the ink sketch */
-.lv-panel{position:relative;margin:0 0 18px;height:clamp(120px,25vh,280px);max-width:330px;clip-path:polygon(0 0,100% 0,90% 100%,0 100%);background:#07050c;animation:lv-open .8s .25s var(--out) both}
-.lv-panel img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 26%}
-.lv-panel::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(7,5,12,.62) 28%,transparent 31%) 0 0/7px 7px;-webkit-mask-image:linear-gradient(115deg,transparent 52%,#000);mask-image:linear-gradient(115deg,transparent 52%,#000)}
-.lv-panel figcaption{position:absolute;left:0;bottom:0;z-index:1;padding:4px 26px 5px 12px;font:600 15px/1.2 var(--display);color:var(--bone);background:#07050c;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
-@keyframes lv-open{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}}
+/* a page from the manga: ink on paper in the colour of the mode, the panels slam in one after the other */
+.jv-log-body:has(.lv-start){padding-top:4px;mask-image:none}
+.lv-page{position:relative;margin:0 0 14px;height:clamp(140px,27vh,330px);max-width:348px}
+.lv-page span{position:absolute;overflow:hidden;background:linear-gradient(118deg,color-mix(in srgb,var(--acc) 34%,#fff1e2),color-mix(in srgb,var(--acc) 82%,#fff) 46%,color-mix(in srgb,var(--acc) 64%,#1a0508));animation:lv-slam .55s calc(.15s + var(--n)*.16s) cubic-bezier(.2,1.2,.3,1) both}
+.lv-page .eyes{--n:0;left:0;right:0;top:0;height:29%;clip-path:polygon(0 0,100% 0,97.5% 78%,0 100%)}
+.lv-page .bust{--n:1;left:0;top:26%;width:62%;bottom:0;clip-path:polygon(0 7.5%,100% 0,86% 100%,0 100%)}
+.lv-page .blade{--n:2;right:0;top:23.500%;width:45.5%;bottom:0;clip-path:polygon(25% 3.500%,95.5% 0,88% 100%,4% 100%)}
+.lv-page img{display:block;width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply;animation:lv-pan 16s ease-in-out infinite alternate}
+.lv-page .eyes img{object-position:50% 45%;animation-name:lv-stare}
+.lv-page .bust img{object-position:50% 30%}
+.lv-page .blade img{animation-direction:alternate-reverse}
+.lv-page figcaption{position:absolute;left:0;bottom:0;padding:3px 26px 4px 11px;font:600 14.5px/1.25 var(--display);color:var(--bone);background:#07050c;clip-path:polygon(0 0,100% 0,calc(100% - 13px) 100%,0 100%);animation:lv-fade .5s .75s both}
+@keyframes lv-slam{from{opacity:0;transform:translateX(calc((var(--n) - 1)*46px)) scale(1.25)}}
+@keyframes lv-pan{from{transform:scale(1.02)}to{transform:scale(1.13) translateY(-1.5%)}}
+@keyframes lv-stare{from{transform:scale(1.03) translateX(-1%)}to{transform:scale(1.1) translateX(1.5%)}}
 /* the seven seals: modes */
 .lv-seals{display:flex;gap:2px;margin:0 16px 0 0}
 .lv-seals button{position:relative;display:grid;place-items:center;width:34px;height:40px;padding:0;border:0;background:none;cursor:pointer}
@@ -93,9 +96,22 @@ export const CSS = `
 
 /* top */
 .jv-top{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 28px 8px}
-.lv-word{height:46px;width:auto;fill:var(--acc);overflow:visible}
+.lv-word{position:relative;width:min(318px,62vw);margin-top:-6px}
+.lv-word svg{display:block;width:100%;height:auto;overflow:visible;fill:var(--acc)}
+.lv-word .glow{position:absolute;inset:0;z-index:-1;filter:blur(7px);opacity:.42;will-change:opacity;animation:lv-heatup 5.200s ease-in-out infinite}
+.jv-thinking .lv-word .glow,.jv-speaking .lv-word .glow{animation-duration:1.500s}
+.lv-word .edge{fill:color-mix(in srgb,var(--acc) 30%,#fff3e6);transform-origin:0 0;animation:lv-draw .7s cubic-bezier(.7,0,.1,1) both}
+.lv-word .glint{fill:none;stroke:#fff;stroke-width:3.500;stroke-linecap:round;stroke-dasharray:70 1200;stroke-dashoffset:80;filter:drop-shadow(0 0 4px var(--molten));animation:lv-run-edge 7s 1.200s ease-in infinite}
+.lv-word .shine{animation:lv-shine 7s 1.500s ease-in-out infinite}
+.lv-word i{position:absolute;bottom:14%;width:4px;height:4px;background:var(--molten);opacity:0;will-change:transform,opacity;animation:lv-spark 4.600s calc(1.4s + var(--i)*.93s) ease-out infinite}
+.jv-link-off .lv-word :is(.glint,.shine,i),.jv-link-off .lv-word .glow{animation:none}
+@keyframes lv-heatup{50%{opacity:.85}}
+@keyframes lv-draw{from{transform:scaleX(0)}}
+@keyframes lv-run-edge{0%{stroke-dashoffset:80}16%,100%{stroke-dashoffset:-1010}}
+@keyframes lv-shine{0%{transform:skewX(-18deg) translateX(0)}20%,100%{transform:skewX(-18deg) translateX(980px)}}
+@keyframes lv-spark{0%{opacity:0;transform:rotate(45deg)}12%{opacity:1}70%,100%{opacity:0;transform:translate(9px,-44px) rotate(200deg) scale(.3)}}
 .lv-sin{margin:5px 0 0 3px;font:400 15px/1 var(--display);color:var(--ash);animation:lv-fade .8s .9s ease-out both}
-.lv-letter{animation:lv-cut .9s var(--out) both;animation-delay:calc(.25s + var(--i)*55ms)}
+.lv-letter{animation:lv-rise .75s var(--out) both;animation-delay:calc(.38s + var(--i)*62ms)}
 .lv-ring{transform-box:fill-box;transform-origin:center;animation:lv-curl 1.5s var(--out) both}
 .lv-ring circle{fill:#ffdca8;opacity:.35;transition:opacity .4s}
 .jv-listening .lv-ring circle{opacity:1}
@@ -156,6 +172,9 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 .lv-start p{margin:0 0 14px;color:var(--ash)}
 .lv-start ul{list-style:none;margin:0 0 6px;padding:0}
 .lv-start li button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px 8px 0;border:0;background:none;text-align:left;cursor:pointer;transition:transform .35s var(--out),color .2s}
+.lv-start li{animation:lv-say .55s calc(.1s + var(--i,0)*80ms) var(--out) both}
+.lv-start li button span{min-width:0}
+.lv-start li small{margin-left:auto;padding-left:8px;flex:none;font-size:13px;color:var(--ash)}
 .lv-start li button::before{content:"";flex:none;width:7px;height:7px;background:var(--acc);transform:rotate(45deg);transition:transform .35s var(--out)}
 .lv-start li button:hover{transform:translateX(8px);color:var(--ink)}
 .lv-start li button:hover::before{transform:rotate(225deg) scale(1.35)}
@@ -247,7 +266,7 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 
 /* arriving: the ring curls up, the letters are cut in, then the rest steps forward */
 .jv-top-right,.jv-log,.jv-sys,.jv-bar,.jv-status,.jv-live{animation:lv-fade .8s .7s ease-out both}
-@keyframes lv-cut{from{clip-path:polygon(0 -20%,0 -20%,-40% 120%,-40% 120%)}to{clip-path:polygon(-20% -20%,150% -20%,130% 120%,-40% 120%)}}
+@keyframes lv-rise{from{clip-path:inset(110% -20% -10% -20%);transform:translateY(46px)}to{clip-path:inset(-20% -20% -10% -20%)}}
 @keyframes lv-curl{from{opacity:0;transform:rotate(-200deg) scale(.4)}}
 @keyframes lv-glint{from{stroke-dashoffset:60}to{stroke-dashoffset:-1000}}
 @keyframes lv-turn{to{transform:rotate(-360deg)}}
@@ -358,6 +377,9 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 @keyframes lv-in{from{transform:translateX(60px);opacity:0}}
 
 @media (max-width:1100px){
+  .lv-word{width:232px}
+  .jv-clock{white-space:nowrap}
+  .jv-clock small{display:none}
   .jv-stage{grid-template-columns:minmax(230px,1fr) minmax(0,min(calc(100vh - 292px),46vw)) minmax(190px,.8fr);gap:18px;padding:0 22px 26px}
   .jv-top{padding:18px 22px 6px}
   .jv-sys{grid-template-columns:1fr;width:230px}
@@ -371,8 +393,8 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
   .jv-sys,.jv-clock{display:none}
   .lv-word{height:34px}
   .lv-sin{font-size:14px}
-  .lv-warden{height:70%;opacity:.5}
-  .lv-panel{display:none}
+  .lv-figure{height:70%;opacity:.5}
+  .lv-page{display:none}
   .lv-seals{margin:0;gap:0}
   .jv-bar{padding:0 52px 0 96px;width:calc(100% - 24px)}
   .lv-hilt{left:-56px}
@@ -381,6 +403,7 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
   .lv-start p,.lv-start li:nth-child(n+3){display:none}
   .jv-top{padding:14px 18px 4px;gap:10px}
 }
+@media (max-height:800px){.lv-page{margin-bottom:10px}.lv-start h2{font-size:22px}.lv-start p{margin-bottom:6px}.lv-start li button{min-height:38px;padding-block:5px}}
 @media (max-height:640px) and (min-width:861px){.jv-bar{margin-bottom:18px}}
 .jv[data-resting] .lv-scene *{animation-play-state:paused}
 .lv-storm-off .lv-scene *{animation:none}

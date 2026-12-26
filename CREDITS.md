@@ -69,8 +69,8 @@ They are installed separately and are not part of this repository.
 
 ## Art and music
 
-The dragon, the sky, the seals and the music are made by code in this repository. The Warden of the Ring (`assets/art`) is an original
-character: the drawings were made with Canva's image generator from our own description and then cut out and coloured by `scripts/cut_art.py`.
+The dragon, the sky, the seals and the music are made by code in this repository. The Warden of the Ring and the Warden of the Hammer (`assets/art`) are original
+characters: the drawings were made with Canva's image generator from our own description and then cut out and coloured by `scripts/cut_art.py`.
 The ideas behind it are in [docs/design-notes.md](docs/design-notes.md).
 
 The name and the theme are a tribute to *The Seven Deadly Sins* by Nakaba Suzuki. This is an unofficial fan project, not affiliated
