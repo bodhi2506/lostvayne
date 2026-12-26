@@ -6,8 +6,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 
-def ink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """As if drawn with a pen: solid blacks, dots for the half tones, bare paper for the light, and lines where shapes meet."""
+def ink(im: Image.Image, size: tuple[int, int], lift: float = 0.55) -> Image.Image:
+    """As if drawn with a pen: solid blacks, dots for the half tones, bare paper for the light, and lines where shapes meet.
+    *lift*: how much dark parts are brightened to show what is in them. A black mask with burning eyes needs hardly any."""
     w, h = size
     im = im.resize((w * 2, h * 2), Image.LANCZOS)
     solid = np.asarray(im.getchannel("A")).astype(np.float32) / 255
@@ -16,7 +17,7 @@ def ink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
     grey = paper.convert("L")
     shade = np.asarray(grey).astype(np.float32) / 255
     wide = np.asarray(grey.filter(ImageFilter.GaussianBlur(w * 0.09))).astype(np.float32) / 255
-    shade = np.clip(shade + (0.46 - wide) * 0.55, 0, 1)  # dark clothes keep their folds
+    shade = np.clip(shade + (0.46 - wide) * lift, 0, 1)  # dark clothes keep their folds
     fine = np.asarray(grey.filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
     soft = np.asarray(grey.filter(ImageFilter.GaussianBlur(4.5))).astype(np.float32) / 255
     line = np.clip((soft - fine) * 9 - 0.28, 0, 1)

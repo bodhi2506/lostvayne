@@ -26,10 +26,10 @@ READY = {"wrath-eyes": (ROOT / "assets/art/eyes.png", (0.5, 0.47, 0.98))}  # dra
 CUTS = {
     "wrath": {"eyes": (0.300, 0.0925, 0.135), "bust": (0.330, 0.150, 0.330), "blade": (0.215, 0.555, 0.300)},
     "greed": {"eyes": (0.306, 0.094, 0.118), "bust": (0.325, 0.150, 0.300), "blade": (0.545, 0.085, 0.230)},
-    "sloth": {"eyes": (0.308, 0.082, 0.125), "bust": (0.325, 0.150, 0.300), "blade": (0.545, 0.085, 0.230)},
-    "lust": {"eyes": (0.311, 0.072, 0.125), "bust": (0.297, 0.150, 0.270), "blade": (0.128, 0.880, 0.250)},
-    "gluttony": {"eyes": (0.208, 0.052, 0.125), "bust": (0.225, 0.150, 0.270), "blade": (0.394, 0.880, 0.250)},
-    "pride": {"eyes": (0.444, 0.088, 0.145), "bust": (0.420, 0.155, 0.330), "blade": (0.537, 0.555, 0.300)},
+    "sloth": {"eyes": (0.308, 0.083, 0.150), "bust": (0.325, 0.150, 0.300), "blade": (0.545, 0.085, 0.230)},
+    "lust": {"eyes": (0.311, 0.068, 0.165), "bust": (0.297, 0.150, 0.270), "blade": (0.128, 0.880, 0.250)},
+    "gluttony": {"eyes": (0.208, 0.055, 0.150), "bust": (0.225, 0.150, 0.270), "blade": (0.394, 0.880, 0.250)},
+    "pride": {"eyes": (0.444, 0.086, 0.165), "bust": (0.420, 0.155, 0.330), "blade": (0.537, 0.555, 0.300)},
     "envy": {"eyes": (0.3185, 0.0640, 0.105), "bust": (0.300, 0.140, 0.260), "blade": (0.130, 0.875, 0.250)},
 }
 
@@ -101,6 +101,7 @@ def main() -> None:
             from dress_figures import dressed
 
             im = dressed(sin)
+        masked = not (FROM / f"{sin}.png").is_file()
         if sin in MARKS:
             m = marks(im, *MARKS[sin], FLAMES[sin])
             m.resize((round(TALL * im.width / im.height), TALL), Image.LANCZOS).save(path := TO / f"{sin}-marks.webp", quality=88, method=6)
@@ -118,7 +119,7 @@ def main() -> None:
                 continue
             half_w, half_h = wide / 2 * im.height, wide / 2 * im.height * h / w
             box = tuple(round(v) for v in (cx * im.height - half_w, cy * im.height - half_h, cx * im.height + half_w, cy * im.height + half_h))
-            ink(im.crop(box), (w, h)).save(path := TO / f"{sin}-{name}.webp", quality=72, method=6)
+            ink(im.crop(box), (w, h), 0.10 if name == "eyes" and masked else 0.55).save(path := TO / f"{sin}-{name}.webp", quality=72, method=6)
             print(path.name, path.stat().st_size // 1024, "KB")
 
 
