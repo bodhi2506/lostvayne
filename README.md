@@ -46,7 +46,7 @@ Say "Pride mode", or click a seal at the top of the window. In the settings you 
 
 ## Install
 
-You need Windows 10 or 11, [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js 22](https://nodejs.org) and a microphone.
+You need Windows 10 or 11, [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 22.22 or newer and a microphone.
 
 **1. Get it**
 
@@ -54,7 +54,7 @@ You need Windows 10 or 11, [Git](https://git-scm.com), [uv](https://docs.astral.
 git clone https://github.com/bodhi2506/lostvayne.git Lostvayne
 cd Lostvayne
 uv sync --extra server --extra desktop --extra voice --extra browser --extra speech --extra ultron-desktop
-cd frontend; npm ci; npm run build; npm run build:launch; cd ..
+cd frontend; npx --yes npm@11 ci; npm run build; npm run build:launch; cd ..
 ```
 
 **2. The models that think.** [OmniRoute](https://www.npmjs.com/package/omniroute) puts free cloud models in a row, and [Ollama](https://ollama.com/download) is the local reserve.
