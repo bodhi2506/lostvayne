@@ -386,3 +386,12 @@ def written_sidecar(sidecar_path: Path, sample_sidecar_payload: dict) -> Path:
     """A written mining sidecar JSON file; returns the path."""
     sidecar_path.write_text(json.dumps(sample_sidecar_payload))
     return sidecar_path
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    """On GitHub, say on the page of the run which test failed and why: the log can only be read with an account."""
+    if os.environ.get("GITHUB_ACTIONS"):
+        for kind in ("failed", "error"):
+            for report in terminalreporter.stats.get(kind, []):
+                why = "%0A".join(x[:300] for x in str(report.longrepr).splitlines() if x.startswith("E "))[:1500] or str(report.longrepr)[-600:].replace("\n", "%0A")
+                terminalreporter.write_line(f"::error title={report.nodeid}::{why}")

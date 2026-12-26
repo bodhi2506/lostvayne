@@ -61,7 +61,9 @@ def test_pushing_against_the_edge_opens_it_and_only_then_it_can_be_clicked(made,
     made._click(None)
     assert made.did == []
     made.at = (0.0, 0.0)
-    made.steps(2)
+    made.steps(1)
+    made.edge_at = time.time()  # however slow this computer is
+    made.steps(1)
     assert not made.open, "not when the mouse only passes by"
     made.edge_at = time.time() - 1
     made.steps(20)
