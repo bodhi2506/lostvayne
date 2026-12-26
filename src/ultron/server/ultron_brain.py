@@ -1638,7 +1638,7 @@ def ultron_modes(request: Request) -> dict[str, Any]:
 
 @ultron_router.post("/v1/ultron/modes")
 def ultron_set_mode(req: _ModeRequest, request: Request) -> dict[str, Any]:
-    """Choose one of the seven modes, or change what one of them looks and sounds like."""
+    """Choose a mode, change what it looks and sounds like, or make and remove the user's own ("own")."""
     _check(request, json_body=True)
     try:
         if req.name and (req.change or req.reset):
@@ -1646,7 +1646,7 @@ def ultron_set_mode(req: _ModeRequest, request: Request) -> dict[str, Any]:
         if req.current:
             modes.choose(req.current)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(status_code=422 if req.name == modes.OWN else 404, detail=str(exc)) from exc
     return {"current": modes.current()["name"], "modes": modes.everything()}
 
 

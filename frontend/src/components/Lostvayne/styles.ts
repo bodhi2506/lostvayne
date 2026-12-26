@@ -20,14 +20,14 @@ export const CSS = `
 .lv-scene .lv-night{inset:-3%;width:106%;height:106%;animation:lv-drift 60s ease-in-out infinite alternate}
 .lv-warden{position:absolute;right:-.5%;bottom:-10%;height:98%;aspect-ratio:1000/1246;transform-origin:60% 100%;animation:lv-breathe 6s ease-in-out infinite,lv-enter 1.1s var(--out) both}
 .lv-warden img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:100% 100%;transition:opacity .28s;-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 30%);mask-image:linear-gradient(90deg,transparent 1%,#000 30%)}
-/* Assault Mode: always in Wrath, and in every mode while it works on something */
+/* Assault Mode: in Wrath, in every mode while it works on something, or always: the user decides */
 .lv-warden .lv-unleashed{opacity:0;transform:scale(1.07);transform-origin:45% 78%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 13%);mask-image:linear-gradient(90deg,transparent 0,#000 13%)}
-.lv-mode-wrath .lv-unleashed,.jv-thinking .lv-unleashed{opacity:1}
-.lv-mode-wrath .lv-calm,.jv-thinking .lv-calm{opacity:0}
+.lv-battle .lv-unleashed{opacity:1}
+.lv-battle .lv-calm{opacity:0}
 .lv-charge{position:absolute;left:14%;top:52%;width:46%;aspect-ratio:1;margin:-23% 0 0 -23%;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,244,255,.85),rgba(206,120,255,.55) 22%,rgba(130,40,230,.22) 48%,transparent 70%);transition:opacity .28s}
 .lv-charge+.lv-charge{left:56%;top:77%;animation-delay:-.37s}
-.lv-mode-wrath .lv-charge{opacity:.35}
-.jv-thinking .lv-charge{opacity:.9;animation:lv-crackle .9s steps(6) infinite}
+.lv-battle .lv-charge{opacity:.35}
+.lv-battle.jv-thinking .lv-charge{opacity:.9;animation:lv-crackle .9s steps(6) infinite}
 @keyframes lv-crackle{0%,100%{transform:scale(1)}18%{transform:scale(1.22)}36%{transform:scale(.86)}61%{transform:scale(1.34)}80%{transform:scale(.95)}}
 .lv-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,5,12,.78),rgba(7,5,12,.24) 30%,transparent 46%),linear-gradient(0deg,rgba(7,5,12,.94) 3%,rgba(7,5,12,.42) 20%,transparent 38%),linear-gradient(180deg,rgba(7,5,12,.72),transparent 20%)}
 @keyframes lv-drift{from{transform:translateX(-1.4%)}to{transform:translateX(1.4%) scale(1.02)}}
@@ -37,8 +37,8 @@ export const CSS = `
 .lv-type{position:absolute;left:-12%;right:-12%;top:50%;transform:translateY(-52%) rotate(-7deg);opacity:.62;transition:opacity .6s}
 .lv-type p{display:flex;width:max-content;margin:0;font:800 clamp(84px,17.5vh,190px)/.94 Bahnschrift,"Arial Narrow",Impact,sans-serif;font-stretch:condensed;letter-spacing:-.02em;white-space:nowrap;animation:lv-slide 90s linear infinite}
 .lv-type p.slow{animation-duration:130s;animation-direction:reverse}
-.lv-type span{padding-right:.28em;color:transparent;-webkit-text-stroke:1.6px rgba(196,92,255,.46)}
-.lv-type .full{color:rgba(150,56,226,.27);-webkit-text-stroke:0}
+.lv-type span{padding-right:.28em;color:transparent;-webkit-text-stroke:1.6px color-mix(in srgb,var(--night) 46%,transparent)}
+.lv-type .full{color:color-mix(in srgb,var(--night) 22%,transparent);-webkit-text-stroke:0}
 .jv-thinking .lv-type,.jv-speaking .lv-type{opacity:1}
 @keyframes lv-slide{to{transform:translateX(-50%)}}
 /* the ink sketch */
@@ -229,7 +229,8 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 .jv-actions code{font:inherit;color:#dcc6be;white-space:pre-wrap}
 .jv-drawer label,.jv-drawer fieldset{display:flex;flex-direction:column;gap:7px;margin:0;padding:0;border:0;font-size:15px;color:var(--ash)}
 .jv-drawer legend{margin-bottom:8px}
-.jv-drawer output{float:right;color:var(--bone)}
+.jv-drawer label{position:relative}
+.jv-drawer label>output{position:absolute;right:0;top:0;color:var(--bone)}
 .jv-drawer select,.jv-drawer label>input:not([type]){height:46px;padding:0 12px;border:1px solid var(--line);border-radius:3px;background:#1a0f22;color:var(--bone);font-size:16px}
 .jv-drawer option{background:#1a0708;color:var(--bone)}
 .jv-drawer input[type=range]{accent-color:var(--acc);height:30px}
@@ -252,6 +253,50 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 @keyframes lv-turn{to{transform:rotate(-360deg)}}
 @keyframes lv-strike{0%{transform:scale(1.7);opacity:0;letter-spacing:.2em}35%{opacity:1}100%{transform:none;letter-spacing:0}}
 @keyframes lv-run{0%{opacity:1}55%,100%{opacity:.25}}
+/* settings: on the left, so that the character and the dragon show every change at once */
+.jv-scrim.lv-left{justify-content:flex-start;background:linear-gradient(90deg,rgba(2,0,0,.72),rgba(2,0,0,.12) 62%)}
+.lv-left .jv-drawer{width:min(430px,100%);padding-top:0;border-left:0;border-right:1.5px solid var(--line);animation-name:lv-in-left}
+.lv-set-head{position:sticky;top:0;z-index:3;margin:0 -26px;padding:18px 26px 0;background:#120818;border-bottom:1px solid var(--line)}
+.lv-tabs{display:flex;gap:2px;margin-top:10px}
+.lv-tabs button{flex:1;min-height:46px;padding:0 8px;border:0;border-bottom:3px solid transparent;background:none;font:600 17px/1 var(--display);color:var(--ash);cursor:pointer;transition:color .2s,border-color .2s}
+.lv-tabs button:hover{color:var(--bone)}
+.lv-tabs [aria-selected=true]{color:var(--bone);border-bottom-color:var(--acc)}
+.lv-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lv-cards button{position:relative;height:96px;padding:0;border:0;overflow:hidden;background:#07050c;text-align:left;cursor:pointer;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);box-shadow:inset 0 0 0 1px var(--line)}
+.lv-cards img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--out)}
+.lv-cards .who{left:auto;right:-8px;top:-4px;width:112px;height:150px;object-position:50% 0}
+.lv-cards i{position:absolute;right:26px;top:14px;width:52px;height:52px;border:7px solid var(--acc);border-radius:50%;box-shadow:0 0 18px var(--acc),inset 0 0 12px var(--acc)}
+.lv-cards button::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(7,5,12,.92) 12%,rgba(7,5,12,.5) 48%,transparent 74%);transition:box-shadow .2s}
+.lv-cards button:hover img{transform:scale(1.06)}
+.lv-cards button:hover::after{box-shadow:inset 0 0 0 1px var(--molten)}
+.lv-cards button[aria-pressed=true]::after{box-shadow:inset 0 0 0 2px var(--acc),inset 5px 0 0 var(--acc)}
+.lv-cards b,.lv-cards small{position:absolute;left:13px;z-index:1}
+.lv-cards b{bottom:26px;font:600 17px/1.1 var(--display);color:var(--bone)}
+.lv-cards small{bottom:8px;font-size:13px;line-height:1.2;color:#dccbe0}
+.lv-surprise,.lv-new,.lv-go{color:var(--bone)!important;border-color:var(--acc)}
+.lv-surprise:hover,.lv-new:hover,.lv-go:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.lv-choice{display:grid;gap:7px;font-size:15px;color:var(--ash)}
+.lv-choice [role=radiogroup]{display:flex;flex-wrap:wrap;gap:6px}
+.lv-choice [role=radio]{flex:1 1 auto;min-height:44px;padding:0 9px;white-space:nowrap;border:1px solid var(--line);background:#1a0f22;color:var(--ash);cursor:pointer;transition:background .2s,color .2s}
+.lv-choice [role=radio]:hover{color:var(--bone)}
+.lv-choice [aria-checked=true]{background:color-mix(in srgb,var(--acc) 30%,#1a0f22);border-color:var(--acc);color:var(--bone)}
+.lv-nights{display:flex;align-items:center;gap:4px}
+.lv-nights output{margin-left:8px;color:var(--bone)}
+.lv-nights button{position:relative;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.lv-nights button::before{content:"";position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 34% 30%,color-mix(in srgb,var(--sw) 70%,#fff),var(--sw) 45%,#0b0612);transition:transform .3s var(--out)}
+.lv-nights .mode::before{border-radius:0;inset:10px;transform:rotate(45deg)}
+.lv-nights [aria-pressed=true]::after{content:"";position:absolute;inset:2px;border:2px solid var(--bone);border-radius:50%}
+.lv-own{display:grid;gap:12px;padding:14px;background:rgba(255,255,255,.03);border-left:3px solid var(--acc)}
+.lv-own p{margin:0;font-size:15px;color:#ffb0a4}
+.lv-beasts{display:flex;justify-content:space-between}
+.lv-beasts button{display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid transparent;border-radius:50%;background:#1a0f22;cursor:pointer}
+.lv-beasts svg{width:28px;height:28px;fill:#a487cc}
+.lv-beasts button:hover svg{fill:var(--bone)}
+.lv-beasts [aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 26%,#0a0510)}
+.lv-beasts [aria-pressed=true] svg{fill:#fff1dc}
+.jv-log,.jv-status,.jv-live,.jv-drawer{zoom:var(--text,1)}
+.jv-sys{zoom:min(var(--text,1),1.12)}
+@keyframes lv-in-left{from{transform:translateX(-60px);opacity:0}}
 @keyframes lv-hear{50%{transform:scale(.72)}}
 @keyframes lv-dot{50%{transform:rotate(45deg) scale(.45)}}
 @keyframes lv-say{from{opacity:0;transform:translateY(8px)}}
@@ -284,5 +329,6 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 }
 @media (max-height:640px) and (min-width:861px){.jv-bar{margin-bottom:18px}}
 .jv[data-resting] .lv-scene *{animation-play-state:paused}
+.lv-storm-off .lv-scene *{animation:none}
 @media (prefers-reduced-motion:reduce){.jv *,.jv *::before,.jv *::after{animation:none!important;transition:none!important}}
 `;

@@ -18,7 +18,7 @@
 [![Built on OpenJarvis](https://img.shields.io/badge/built%20on-OpenJarvis-8a35e8)](https://github.com/open-jarvis/OpenJarvis)
 [![Built on Open Ultron](https://img.shields.io/badge/built%20on-Open%20Ultron-ff2a1f)](https://github.com/codeWithNitish01/OpenUltron)
 
-[What it does](#what-it-does) &nbsp;&nbsp; [Install](#install) &nbsp;&nbsp; [Talking to it](#talking-to-it) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Credits](#credits)
+[What it does](#what-it-does) &nbsp;&nbsp; [Make it yours](#make-it-yours) &nbsp;&nbsp; [Install](#install) &nbsp;&nbsp; [Talking to it](#talking-to-it) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Credits](#credits)
 
 </div>
 
@@ -41,7 +41,7 @@ paper, fill a spreadsheet, or hand a bigger task to Claude Code. It runs on a no
 |---|---|
 | **Hears you well** | Speech becomes text on your PC, with your own words and names. It waits for the end of your sentence, also when you pause to think. |
 | **Knows when to be quiet** | "Stop" silences it at once, even over its own voice. "Wait a sec" puts it on hold while you talk to somebody else. The mute button closes every microphone. |
-| **Seven modes, one for each sin** | Wrath is short and direct, Gluttony explains everything, Pride writes polished letters. Every mode has its colour, and you can change all of them. |
+| **Seven modes, one for each sin** | Wrath is short and direct, Gluttony explains everything, Pride writes polished letters. Every mode has its colour. You can change all of them and add your own. |
 | **Works for you** | Apps, windows, web search, reminders, calendar, mail drafts, screenshots explained, documents, YouTube transcripts, arXiv papers, Excel. |
 | **Hands over big jobs** | Claude Code and Hermes Agent take tasks in a folder you approve. You see and allow every command. |
 | **Pilot mode** | "Pilot mode. Open Calculator and add 12 and 30." It uses the mouse and keyboard, and stops when you touch the mouse. |
@@ -78,6 +78,26 @@ The floating dragon lives on your desktop in any size, from 76 to 320 pixels. Tu
 | "Pride mode" | Polished words, for letters and texts |
 
 Say "Pride mode", or click a seal at the top of the window. In the settings you choose the colour of each mode, how long its answers are, and how it talks.
+
+**Make an eighth.** Give it a name, a seal, a colour and a way of talking. Call it Captain, and "Captain mode" switches to it from then on.
+
+<img src="assets/readme/divider.svg" alt="" width="100%">
+
+## Make it yours
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/looks-still.webp">
+  <img src="assets/readme/looks.webp" alt="The Look settings on the left; with every click the whole page changes: a burning red night with the battle form, a blue one, a green forest, gold, and at last only the dragon" width="100%">
+</picture>
+
+| In the settings | What you can choose |
+|---|---|
+| Ready-made looks | The Captain, Hellblaze, Deep Sea, Wild Forest, Royal Gold, Only the Dragon, or **Surprise me** |
+| Character | Calm, battle form, nobody, or the mode decides |
+| World and night | The fallen kingdom, only sky, or plain dark; violet, crimson, ocean, forest, gold, or the colour of the mode |
+| Lightning | A full storm, gentle, or off. "Only the Dragon" needs about a third of the processor time |
+| Your own words | The big letters behind the dragon can say anything |
+| Sizes | The dragon in the window, and the text. The dragon on your desktop follows the mouse wheel |
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
@@ -132,7 +152,7 @@ cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.ex
 | "Stop", "quiet", "enough", "bas", "chup" | Silent at once |
 | "Wait a sec", "hold on", "ek minute" | On hold. "I'm back" goes on with what you had asked |
 | `Ctrl+Alt+M` | Mutes and unmutes every microphone |
-| "Sloth mode", "Which mode are you in?" | Changes the mode, or tells you which one is on |
+| "Sloth mode", "My own mode", "Which mode are you in?" | Changes the mode, or tells you which one is on |
 | "Claude mode" | Your next words go to Claude Code |
 | "No, I said ..." | It remembers the correction |
 

@@ -9,9 +9,10 @@ import { authHeaders } from '../../lib/api';
 export type Mode = {
   name: string; beast: string; title: string; about: string; accent: string; changed: boolean;
   length: 'short' | 'normal' | 'detailed'; manner: string;
+  label?: string; // only the mode the user made has a name of its own
 };
 type All = { current: string; modes: Mode[] };
-type Change = Partial<Pick<Mode, 'accent' | 'length' | 'manner'>>;
+type Change = Partial<Pick<Mode, 'accent' | 'length' | 'manner' | 'label' | 'beast'>>;
 
 const shapeOf = (beast: string): string => {
   const s = sins.find((x) => x.beast === beast), line = (p: number[][]) => `M${p.map((q) => q.join(' ')).join('L')}Z`;
@@ -20,7 +21,10 @@ const shapeOf = (beast: string): string => {
 export const Beast = ({ beast }: { beast: string }) => (
   <svg viewBox="-56 -56 112 112" aria-hidden="true"><path fillRule="evenodd" d={shapeOf(beast)} /></svg>
 );
-export const sinOf = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
+const upper = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
+export const nameOf = (m: Mode): string => m.label ?? upper(m.name);
+/** The line under the logo. */
+export const sinOf = (m?: Mode): string => (!m ? 'Dragon’s Sin of Wrath' : m.label ? `${m.label} mode, made by you` : `${upper(m.beast)}’s Sin of ${upper(m.name)}`);
 
 /** `news`: the mode the server reports every two seconds, so a mode chosen by voice shows here as well. */
 export function useModes(onChange: (m: Mode) => void) {
@@ -40,9 +44,16 @@ export function useModes(onChange: (m: Mode) => void) {
     void fetch('/v1/ultron/modes', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)).then((d) => d && take(d)).catch(() => undefined);
   }, [take]);
   const send = useCallback(
-    (body: { current?: string; name?: string; change?: Change; reset?: boolean }) => {
-      void fetch('/v1/ultron/modes', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) })
-        .then((r) => (r.ok ? r.json() : null)).then((d) => d && take(d)).catch(() => undefined);
+    /** Gives back what was wrong, or ''. */
+    async (body: { current?: string; name?: string; change?: Change; reset?: boolean }): Promise<string> => {
+      try {
+        const r = await fetch('/v1/ultron/modes', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+        const d = await r.json();
+        if (r.ok) take(d);
+        return r.ok ? '' : typeof d.detail === 'string' ? d.detail : 'That did not work.';
+      } catch {
+        return 'Lostvayne did not answer. Please try again.';
+      }
     },
     [take],
   );
@@ -68,14 +79,49 @@ export function SealPicker({ modes, mode, choose }: { modes: Mode[]; mode?: Mode
       {modes.map((m) => (
         <button
           key={m.name} type="button" role="radio" aria-checked={m.name === mode?.name} tabIndex={m.name === mode?.name ? 0 : -1}
-          style={{ '--sin': m.accent } as React.CSSProperties} onClick={() => choose(m.name)} aria-label={`${sinOf(m.name)}: ${m.title}. ${m.about}`}
+          style={{ '--sin': m.accent } as React.CSSProperties} onClick={() => choose(m.name)} aria-label={`${nameOf(m)}: ${m.title}. ${m.about}`}
         >
           <Beast beast={m.beast} />
-          <span className="lv-tip" aria-hidden="true"><b>{sinOf(m.name)}</b>{m.title}<i>{m.about}</i></span>
+          <span className="lv-tip" aria-hidden="true"><b>{nameOf(m)}</b>{m.title}<i>{m.about}</i></span>
         </button>
       ))}
     </div>
   );
+}
+
+/** The name and the seal of the mode the user makes. */
+function NameAndSeal({ name, beast, done }: { name: string; beast: string; done: (c: Change) => Promise<string> }) {
+  const [text, setText] = useState(name), [seal, setSeal] = useState(beast), [wrong, setWrong] = useState('');
+  const isNew = !name, save = async (c: Change) => setWrong(await done(c));
+  return (
+    <div className="lv-own">
+      <label>
+        Its name
+        <input value={text} maxLength={18} placeholder="For example Captain" aria-invalid={!!wrong} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save({ label: text, beast: seal }); } }}
+          onBlur={() => { if (!isNew && text.trim() && text !== name) void save({ label: text }); }} />
+      </label>
+      <div className="lv-beasts" role="group" aria-label="Its seal">
+        {sins.map((s) => (
+          <button key={s.beast} type="button" aria-pressed={s.beast === seal} aria-label={upper(s.beast)} title={upper(s.beast)}
+            onClick={() => { setSeal(s.beast); if (!isNew) void save({ beast: s.beast }); }}><Beast beast={s.beast} /></button>
+        ))}
+      </div>
+      {wrong && <p role="alert">{wrong}</p>}
+      {isNew && <button type="button" className="jv-reset lv-go" onClick={() => void save({ label: text, beast: seal })}>Make this mode</button>}
+    </div>
+  );
+}
+
+function OwnMode({ send }: { send: ReturnType<typeof useModes>['send'] }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" className="jv-reset lv-new" onClick={() => setOpen(true)}>Make your own mode</button>;
+  return <NameAndSeal name="" beast="dragon" done={(c) => send({ name: 'own', change: c, current: 'own' })} />;
+}
+
+function Remove({ name, go }: { name: string; go: () => void }) {
+  const [sure, setSure] = useState(false);
+  return <button type="button" className="jv-reset" onBlur={() => setSure(false)} onClick={() => (sure ? go() : setSure(true))}>{sure ? `Yes, remove ${name}` : `Remove ${name}`}</button>;
 }
 
 /** The part of the settings in which a mode is chosen and changed. */
@@ -83,26 +129,28 @@ export function ModeEditor({ modes, mode, send }: { modes: Mode[]; mode?: Mode; 
   const [manner, setManner] = useState('');
   useEffect(() => setManner(mode?.manner ?? ''), [mode?.name, mode?.manner]);
   if (!mode) return null;
-  const change = (c: Change) => send({ name: mode.name, change: c });
+  const change = (c: Change) => send({ name: mode.name, change: c }), own = mode.name === 'own';
   return (
     <fieldset className="lv-modes">
       <legend>Mode</legend>
       <div className="lv-mode-list">
         {modes.map((m) => (
-          <button key={m.name} type="button" aria-pressed={m.name === mode.name} style={{ '--sin': m.accent } as React.CSSProperties} onClick={() => send({ current: m.name })}>
+          <button key={m.name} type="button" aria-pressed={m.name === mode.name} style={{ '--sin': m.accent } as React.CSSProperties} onClick={() => void send({ current: m.name })}>
             <Beast beast={m.beast} />
-            <span><b>{sinOf(m.name)}</b><small>{m.about}</small></span>
+            <span><b>{nameOf(m)}</b><small>{m.about}</small></span>
           </button>
         ))}
       </div>
-      <p className="lv-mode-now">Change {sinOf(mode.name)}, {mode.title}</p>
+      {!modes.some((m) => m.name === 'own') && <OwnMode send={send} />}
+      <p className="lv-mode-now">Change {nameOf(mode)}{own ? '' : `, ${mode.title}`}</p>
+      {own && <NameAndSeal key={mode.label} name={mode.label ?? ''} beast={mode.beast} done={(c) => send({ name: 'own', change: c })} />}
       <label className="lv-row">
         Colour
-        <input type="color" value={mode.accent} onChange={(e) => change({ accent: e.target.value })} />
+        <input type="color" value={mode.accent} onChange={(e) => void change({ accent: e.target.value })} />
       </label>
       <label>
         Length of answers
-        <select value={mode.length} onChange={(e) => change({ length: e.target.value as Mode['length'] })}>
+        <select value={mode.length} onChange={(e) => void change({ length: e.target.value as Mode['length'] })}>
           <option value="short">Short: one or two sentences</option>
           <option value="normal">Normal: up to four sentences</option>
           <option value="detailed">Detailed: with reasons and an example</option>
@@ -110,9 +158,10 @@ export function ModeEditor({ modes, mode, send }: { modes: Mode[]; mode?: Mode; 
       </label>
       <label>
         How it talks, in your own words
-        <textarea rows={4} maxLength={300} value={manner} onChange={(e) => setManner(e.target.value)} onBlur={() => manner.trim() && manner !== mode.manner && change({ manner })} />
+        <textarea rows={4} maxLength={300} value={manner} onChange={(e) => setManner(e.target.value)} onBlur={() => manner.trim() && manner !== mode.manner && void change({ manner })} />
       </label>
-      {mode.changed && <button type="button" className="jv-reset" onClick={() => send({ name: mode.name, reset: true })}>Give {sinOf(mode.name)} its own look back</button>}
+      {mode.changed && <button type="button" className="jv-reset" onClick={() => void send({ name: mode.name, reset: true })}>Give {nameOf(mode)} its own look back</button>}
+      {own && <Remove name={nameOf(mode)} go={() => void send({ name: 'own', reset: true })} />}
     </fieldset>
   );
 }

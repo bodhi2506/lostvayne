@@ -40,7 +40,7 @@ export class Storm {
   private timer = 0;
 
   /** pace: seconds between strikes that come by themselves; 0 = only when asked. */
-  constructor(private canvas: HTMLCanvasElement, private target: () => Point, public pace = 11, public colour = '176, 120, 255') {
+  constructor(private canvas: HTMLCanvasElement, private target: () => Point, public pace = 11, public colour = '176, 120, 255', public deep = '140, 50, 230') {
     this.wait();
   }
 
@@ -92,9 +92,9 @@ export class Storm {
       const t = (age - 90) / 810, fade = (1 - t) ** 2 * this.power, far = Math.hypot(w, h), out = 1 - (1 - t) ** 4;
       const g = c.createRadialGradient(x, y, 0, x, y, far * (0.12 + 0.42 * out));
       g.addColorStop(0, `rgba(255, 250, 255, ${0.95 * fade})`);
-      g.addColorStop(0.3, `rgba(226, 160, 255, ${0.72 * fade})`);
-      g.addColorStop(0.7, `rgba(140, 50, 230, ${0.34 * fade})`);
-      g.addColorStop(1, 'rgba(70, 14, 130, 0)');
+      g.addColorStop(0.3, `rgba(${this.colour}, ${0.8 * fade})`);
+      g.addColorStop(0.7, `rgba(${this.deep}, ${0.34 * fade})`);
+      g.addColorStop(1, `rgba(${this.deep}, 0)`);
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
       c.globalCompositeOperation = 'lighter';

@@ -88,3 +88,17 @@ repeats without a gap until the window opens. The voice says "Launching Lostvayn
 
 The Seven Deadly Sins (Nanatsu no Taizai) was created by Nakaba Suzuki and is owned by its rights holders. This is an unofficial fan
 project. It is not affiliated with or endorsed by them.
+
+## Nights
+
+The paintings are violet. Another night gives everything violet in them a new colour and leaves skin, hair, steel and the red mark alone
+(`turnViolet` in `look.ts`), so the world changes and the Warden stays the same person. Blue and pink shades move closer together on the way,
+because a gold night with green edges looks like a mistake.
+
+| Night | Made for |
+|---|---|
+| Violet | the first look, from the trailers |
+| Crimson | the battle form: the whole world burns |
+| Ocean, forest | calm work, with gentle lightning |
+| Gold | Pride and Greed |
+| The colour of the mode | changes with every seal |

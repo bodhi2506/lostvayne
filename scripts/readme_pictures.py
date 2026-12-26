@@ -1,7 +1,7 @@
-"""The moving pictures in README.md:   python scripts/readme_pictures.py [widget] [modes] [main] [launch] [ink]
+"""The moving pictures in README.md:   python scripts/readme_pictures.py [widget] [modes] [main] [looks] [launch] [ink]
 
-Drawn from the filmed dragon and from the page itself with made-up data, never from the screen of this PC. "main" needs
-Lostvayne to be running; it only reads the page from it, every question and answer in it is made up here. Each film also
+Drawn from the filmed dragon and from the page itself with made-up data, never from the screen of this PC. "main" and
+"looks" need Lostvayne to be running; they only read the page from it, every question and answer in them is made up here. Each film also
 gets a still picture, for people who have switched moving pictures off.
 """
 
@@ -210,6 +210,26 @@ def main() -> None:
     save(frames, "main.webp", 12, 56, still=10, blend=6)
 
 
+def looks() -> None:
+    """The settings on the left, and the whole page that follows them."""
+    from playwright.sync_api import sync_playwright
+
+    slow = 4
+    with sync_playwright() as p:
+        g = studio(p).new_page(viewport={"width": 1366, "height": 768})
+        g.on("pageerror", lambda e: print("  page error:", str(e)[:200]))
+        g.add_init_script(SLOWLY % slow + actor())
+        g.goto("http://127.0.0.1:8010/lostvayne", wait_until="load")
+        g.wait_for_timeout(5000)
+        g.evaluate("document.querySelector('[aria-label=\"Settings\"]').click()")
+        g.wait_for_timeout(300)
+        g.evaluate("document.querySelectorAll('[role=tab]')[1].click()")
+        g.wait_for_timeout(4000)
+        steps = [(1.2 + 1.45 * i, lambda n=n: g.evaluate(f"document.querySelectorAll('.lv-cards button')[{n}].click()")) for i, n in enumerate((1, 2, 3, 4, 5, 0))]
+        frames = film(g, 10.0, slow, 10, steps, 1100)
+    save(frames, "looks.webp", 10, 54, still=22, blend=4)
+
+
 def launch() -> None:
     from playwright.sync_api import sync_playwright
 
@@ -310,7 +330,7 @@ def ink() -> None:
         print(name, len(text), "characters")
 
 
-PARTS = {"widget": widget, "modes": modes, "main": main, "launch": launch, "ink": ink}
+PARTS = {"widget": widget, "modes": modes, "main": main, "looks": looks, "launch": launch, "ink": ink}
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for part in sys.argv[1:] or PARTS:

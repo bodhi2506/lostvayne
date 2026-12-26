@@ -10,6 +10,7 @@
  * using tools it splits into four ghost clones (Physical Clones), hard thinking turns its
  * heart to black fire (Hellblaze), and interrupting it sets off a shockwave (Full Counter).
  */
+import { hueMatrix } from './look';
 import type { OrbState } from './orbStates';
 
 const TAU = Math.PI * 2;
@@ -263,6 +264,7 @@ export type DragonFrame = {
   storm?: number; // lightning in the smoke
   web?: number; // the network inside the ring
   scale?: number; // the dragon's size, to leave room for the smoke
+  night?: number; // how far the violet of smoke and lightning is turned on the colour wheel, in degrees
   born?: number; // 0..1 while it comes to life; missing = by itself
 };
 
@@ -384,7 +386,7 @@ vec3 strike(float t,float slot,float storm){
   return vec3(exp(-age*6.)*(.82+.18*cos(age*70.))*min(1.,storm*1.6),s,age);
 }`;
 // the bolts: jagged, branched, either along the ring of smoke or from the smoke into the heart
-const STORM_FS = `${HEAD}${STRIKE_FN} in vec2 vUv; out vec4 o; uniform float uT,uStorm,uSize,uFine; uniform vec3 uAcc;
+const STORM_FS = `${HEAD}${STRIKE_FN} in vec2 vUv; out vec4 o; uniform float uT,uStorm,uSize,uFine; uniform vec3 uAcc; uniform mat3 uNight;
 float zig(float x,float s){float v=0.,a=1.;for(int i=0;i<5;i++){float k=floor(x),f=x-k;v+=a*(mix(sh(vec2(k,s)),sh(vec2(k+1.,s)),f)-.5);x*=2.13;a*=.56;s+=7.3;}return v;}
 float line(float d,float w){return w/(abs(d)+w*.7);}
 float along(vec2 p,float s,float age){ // an arc through the smoke
@@ -408,12 +410,12 @@ void main(){
   for(int i=0;i<2;i++){
     vec3 k=strike(uT,float(i),uStorm); if(k.x<.012)continue;
     float s=k.y*7.+float(i),l=sh(vec2(s,6.))>.36?along(p,s,k.z):inward(p,s,k.z); l*=k.x;
-    c+=vec3(1.,.97,1.)*smoothstep(.40,.95,l)+mix(vec3(.62,.34,1.),uAcc,.32)*(pow(l,1.25)*.85+l*.07);
+    c+=vec3(1.,.97,1.)*smoothstep(.40,.95,l)+mix(max(uNight*vec3(.62,.34,1.),0.),uAcc,.32)*(pow(l,1.25)*.85+l*.07);
   }
   c*=smoothstep(.99,.88,r); o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));
 }`;
 // black smoke that circles the ring: dark inside, burning along its edges; uFront: the part passing before the dragon
-const CLOUD_FS = `${HEAD}${STRIKE_FN} in vec2 vUv; out vec4 o; uniform float uT,uCloud,uFront,uSize,uStorm; uniform vec3 uAcc,uHot;
+const CLOUD_FS = `${HEAD}${STRIKE_FN} in vec2 vUv; out vec4 o; uniform float uT,uCloud,uFront,uSize,uStorm; uniform vec3 uAcc,uHot; uniform mat3 uNight;
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return n(p)*.52+n(p*2.03+7.)*.27+n(p*4.1-3.)*.14+n(p*8.3+1.)*.07;}
@@ -432,7 +434,7 @@ void main(){
   float body=clamp(d*1.5,0.,.95),edge=body*(1.-body)*4.;
   vec3 s0=strike(uT,0.,uStorm),s1=strike(uT,1.,uStorm); // lit from within
   float bolt=s0.x*(.35+.65*smoothstep(-.2,1.,cos(a-6.2832*sh(vec2(s0.y*7.,1.))-1.)))+s1.x*(.35+.65*smoothstep(-.2,1.,cos(a-6.2832*sh(vec2(s1.y*7.+1.,1.))-1.)));
-  vec3 violet=vec3(.34,.05,.50),c=vec3(.020,.008,.016)*body+mix(uAcc,vec3(.50,.10,.80),.62)*edge*(.10+.66*lit)+uHot*edge*lit*lit*.30+mix(uHot,vec3(.62,.30,1.),.72)*bolt*(edge*.50+body*.16);
+  vec3 c=vec3(.020,.008,.016)*body+mix(uAcc,max(uNight*vec3(.50,.10,.80),0.),.62)*edge*(.10+.66*lit)+uHot*edge*lit*lit*.30+mix(uHot,max(uNight*vec3(.62,.30,1.),0.),.72)*bolt*(edge*.50+body*.16);
   o=vec4(c,clamp(max(body,max(c.r,max(c.g,c.b))),0.,1.));
 }`;
 const HOOP_VS = `${HEAD} layout(location=0) in vec2 aPos; uniform mat3 uTurn; uniform float uRadius,uThick,uZoom,uWave,uT,uWaves; out float vA; out float vZ;
@@ -462,10 +464,10 @@ void main(){
   vX=x*length(q-p); vY=aPos.y; vR=mix(length(aFrom.xy),length(aTo.xy),x); vL=mix(aLight.x,aLight.y,x); vZ=mix(a.z,b.z,x);
   gl_Position=vec4(at,-mix(a.z,b.z,x)*.4,1.);
 }`;
-const WEB_FS = `${HEAD}${STRIKE_FN} in float vX,vY,vR,vL,vZ; out vec4 o; uniform vec3 uAcc,uHot; uniform float uT,uWeb,uBolt,uFlow,uBorn;
+const WEB_FS = `${HEAD}${STRIKE_FN} in float vX,vY,vR,vL,vZ; out vec4 o; uniform vec3 uAcc,uHot; uniform mat3 uNight; uniform float uT,uWeb,uBolt,uFlow,uBorn;
 float zig(float x,float s){float v=0.,a=1.;for(int i=0;i<4;i++){float k=floor(x),f=x-k;v+=a*(mix(sh(vec2(k,s)),sh(vec2(k+1.,s)),f)-.5);x*=2.2;a*=.55;s+=5.1;}return v;}
 void main(){
-  vec3 violet=vec3(.62,.34,1.),c;
+  vec3 violet=max(uNight*vec3(.62,.34,1.),0.),c;
   if(uBolt>0.){float y=vY-.75*zig(vX*26.,floor(uT*22.)*.37+vL),l=.16/(abs(y)+.10)*smoothstep(1.,.55,abs(vY)); c=(vec3(1.,.96,1.)*smoothstep(.5,1.2,l)+violet*l*.55)*uBolt;}
   else{
     float core=exp(-vY*vY*5.),wave=fract(vR*1.05-uT*uFlow),pulse=exp(-wave*7.)+.6*exp(-fract(vR*1.05-uT*uFlow*.63+.45)*9.);
@@ -710,11 +712,13 @@ export class DragonOrb {
     const talk = n.talk * Math.min(1, f.amp * 1.5);
     const flick = n.glitch > 0.4 && sway && Math.sin(f.t * 43) > 0.6 ? 0.35 : 1;
 
+    const night = hueMatrix(f.night ?? 0);
     const use = (pr: Program) => {
       gl.useProgram(pr.p);
       gl.uniform3fv(pr.u('uAcc'), acc as unknown as number[]);
       gl.uniform3fv(pr.u('uHot'), hot as unknown as number[]);
       gl.uniformMatrix3fv(pr.u('uTurn'), false, turn);
+      gl.uniformMatrix3fv(pr.u('uNight'), false, night);
       gl.uniform1f(pr.u('uT'), f.t);
       gl.uniform1f(pr.u('uZoom'), zoom);
       return pr;

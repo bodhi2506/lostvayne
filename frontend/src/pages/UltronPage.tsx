@@ -5,8 +5,10 @@ import { CloseIcon, Emblem, LogIcon, MicIcon, SendIcon, StopIcon, Sword, TuneIco
 import { CSS } from '../components/Lostvayne/styles';
 import { authHeaders, synthesizeSpeech, transcribeAudio, type TranscriptionResult } from '../lib/api';
 import { Storm } from '../lib/storm';
+import { LookEditor } from '../components/Lostvayne/Look';
 import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
 import { type Cut, CutIn, Sketch, Stage } from '../components/Lostvayne/Stage';
+import { cleanLook, LOOK, type Look, tone, turnOf } from '../lib/look';
 import { DIP_MS, isAnswer, isBack, isUnfinished, joinWords, listenFor, NEVER_MIND, tailOf, wantsHold } from '../lib/listening';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { DragonOrb } from '../lib/dragonOrb';
@@ -63,6 +65,7 @@ type Settings = {
   pauseMs: number; // silence that ends your sentence
   bargeIn: boolean; // talking while Lostvayne speaks interrupts it
   orb: 'dragon' | 'neural' | 'classic'; // dragon = the 3D ring, neural = particle cloud (both WebGL), classic = filament web
+  look: Look; // the world around it
 };
 
 const DEFAULTS: Settings = {
@@ -82,7 +85,12 @@ const DEFAULTS: Settings = {
   pauseMs: 900,
   bargeIn: true,
   orb: 'dragon',
+  look: LOOK,
 };
+
+type Tab = 'modes' | 'look' | 'voice';
+const TABS: [Tab, string][] = [['modes', 'Modes'], ['look', 'Look'], ['voice', 'Voice']];
+const STORM = { full: 1, gentle: 0.5, off: 0 }; // how much of the lightning is left
 
 const LOCAL_MODEL = 'qwen3.5:2b';
 const MORE_MS = 1800; // how much longer an unfinished sentence may pause
@@ -111,7 +119,7 @@ function loadSettings(): Settings {
       delete saved.orb; // everyone meets the dragon once; the choice in Settings counts from then on
       localStorage.setItem('lostvayne.dragon', '1');
     }
-    return { ...DEFAULTS, ...saved };
+    return { ...DEFAULTS, ...saved, look: cleanLook(saved.look) };
   } catch {
     return DEFAULTS;
   }
@@ -267,6 +275,7 @@ export function UltronPage() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const [showSettings, setShowSettings] = useState(false);
+  const [tab, setTab] = useState<Tab>('modes');
   type Action = { ts: number; channel: string; tool: string; args: string; result: string };
   const [actions, setActions] = useState<Action[] | null>(null);
   const openActions = useCallback(() => {
@@ -321,14 +330,22 @@ export function UltronPage() {
   const orbRef = useRef({ effort: 'easy' as Effort, tools: 0, wakeAt: -Infinity, doneAt: -Infinity, errorAt: -Infinity, counterAt: -Infinity });
   // Lightning behind the page: now and then, when it wakes, and when you cut it off
   const [cut, setCut] = useState<Cut>(null);
-  const { modes, mode, send: sendMode, news: modeNews } = useModes((m) => {
-    setCut({ kind: 'mode', key: Date.now(), mode: m });
-    skyRef.current?.burst(0.8);
-  });
+  const skyRef = useRef<Storm | null>(null);
+  /** The page answers with a blow: as strong as the user wants it. */
+  const blow = useCallback((panel: Cut, power: number, flash: boolean) => {
+    const storm = settingsRef.current.look.storm;
+    if (storm === 'off') return;
+    if (flash && storm === 'full') skyRef.current?.burst(power);
+    else skyRef.current?.strike(power * STORM[storm]);
+    setCut(panel);
+  }, []);
+  const { modes, mode, send: sendMode, news: modeNews } = useModes((m) => blow({ kind: 'mode', key: Date.now(), mode: m }, 0.8, true));
+  const look = settings.look, turn = turnOf(look.night, mode?.accent ?? '#ff2a1f');
+  const nightRef = useRef(turn);
+  nightRef.current = turn;
   const accentRef = useRef('');
   accentRef.current = mode?.accent ?? '';
   if (mode) settingsRef.current = { ...settings, replyStyle: mode.length === 'detailed' ? 'detailed' : 'short' }; // the mode decides how much it says
-  const skyRef = useRef<Storm | null>(null);
   const skyCanvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!skyCanvas.current) return;
@@ -340,25 +357,24 @@ export function UltronPage() {
     skyRef.current = sky;
     return () => sky.stop();
   }, []);
+  useEffect(() => {
+    if (skyRef.current) Object.assign(skyRef.current, { colour: tone(turn, 265, 1, 0.735), deep: tone(turn, 270, 0.8, 0.55) });
+  }, [turn]);
   const orbBeat = useCallback((beat: 'wakeAt' | 'doneAt' | 'errorAt') => {
-    if (beat === 'wakeAt') {
-      skyRef.current?.strike(1);
-      setCut({ kind: 'eyes', key: Date.now() });
-    }
+    if (beat === 'wakeAt') blow({ kind: 'eyes', key: Date.now() }, 1, false);
     orbRef.current[beat] = performance.now();
-  }, []);
+  }, [blow]);
 
   // Full Counter: you cut it off, and the blow comes back as a shockwave.
   const [countered, setCountered] = useState(false);
   const counterTimer = useRef<number | undefined>(undefined);
   const fullCounter = useCallback(() => {
     orbRef.current.counterAt = performance.now();
-    skyRef.current?.burst(1);
-    setCut({ kind: 'strike', key: Date.now() });
+    blow({ kind: 'strike', key: Date.now() }, 1, true);
     setCountered(true);
     window.clearTimeout(counterTimer.current);
     counterTimer.current = window.setTimeout(() => setCountered(false), 1300);
-  }, []);
+  }, [blow]);
   useEffect(() => () => window.clearTimeout(counterTimer.current), []);
 
   // Is the app behind this page there? off: not running; waking: started, not ready yet.
@@ -1393,11 +1409,12 @@ export function UltronPage() {
             calm: calm.matches || linkRef.current === 'off',
             vivid: 0.7,
             cloud: 0.9,
-            storm: linkRef.current !== 'up' ? 0.15 : p === 'thinking' ? 1 : p === 'speaking' ? 0.7 : 0.45,
-            scale: 0.92,
+            storm: STORM[settingsRef.current.look.storm] * (linkRef.current !== 'up' ? 0.15 : p === 'thinking' ? 1 : p === 'speaking' ? 0.7 : 0.45),
+            scale: 0.0092 * settingsRef.current.look.dragon,
+            night: nightRef.current,
             web: linkRef.current !== 'up' ? 0.25 : p === 'thinking' || p === 'speaking' ? 1 : 0.7,
           });
-          if (skyRef.current) skyRef.current.pace = p === 'thinking' ? 4 : 12;
+          if (skyRef.current) skyRef.current.pace = { full: 1, gentle: 3, off: 0 }[settingsRef.current.look.storm] * (p === 'thinking' ? 4 : 12);
           return;
         }
         orb!.render({
@@ -1441,6 +1458,7 @@ export function UltronPage() {
   // ------------------------------------------------------------------- view
   const accent = mode?.accent ?? ACCENTS[settings.accent].c;
   const listening = !!streamRef.current && phase !== 'idle';
+  const battle = look.hero === 'battle' || (look.hero === 'mode' && ((mode?.name ?? 'wrath') === 'wrath' || phase === 'thinking'));
   const statusText = {
     idle: 'Ready',
     listening:
@@ -1454,14 +1472,17 @@ export function UltronPage() {
   }[phase];
 
   return (
-    <div className={`jv jv-${phase} jv-link-${link} lv-mode-${mode?.name ?? 'wrath'}`} style={{ '--acc': accent } as React.CSSProperties}>
+    <div
+      className={`jv jv-${phase} jv-link-${link} lv-storm-${look.storm} ${battle ? 'lv-battle' : ''}`}
+      style={{ '--acc': accent, '--night': `rgb(${tone(turn, 278, 1, 0.68)})`, '--text': look.text / 100 } as React.CSSProperties}
+    >
       <style>{CSS}</style>
       <div className="lv-heat" aria-hidden />
 
       <header className="jv-top">
         <div>
           <Wordmark />
-          <p className="lv-sin">{mode ? `${sinOf(mode.beast)}’s Sin of ${sinOf(mode.name)}` : 'Dragon’s Sin of Wrath'}</p>
+          <p className="lv-sin">{sinOf(mode)}</p>
         </div>
         <div className="jv-top-right">
           <SealPicker modes={modes} mode={mode} choose={(name) => sendMode({ current: name })} />
@@ -1488,7 +1509,7 @@ export function UltronPage() {
         </div>
       </header>
 
-      <Stage />
+      <Stage look={look} turn={turn} />
       <canvas ref={skyCanvas} className="lv-sky" aria-hidden="true" />
       <CutIn cut={cut} />
       <main className="jv-stage">
@@ -1496,7 +1517,7 @@ export function UltronPage() {
           <div ref={logRef} className="jv-log-body" aria-live="polite">
             {log.length === 0 && (
               <div className="lv-start">
-                <Sketch />
+                <Sketch turn={turn} />
                 <h2>Your orders, Captain?</h2>
                 <p>Speak, type below, or start with one of these.</p>
                 <ul>
@@ -1637,26 +1658,40 @@ export function UltronPage() {
       )}
 
       {showSettings && (
-        <div className="jv-scrim" onClick={() => setShowSettings(false)}>
+        <div className="jv-scrim lv-left" onClick={() => setShowSettings(false)}>
           <aside className="jv-drawer" role="dialog" aria-label="Lostvayne settings" onClick={(e) => e.stopPropagation()}>
-            <div className="jv-drawer-head">
-              <h2>Settings</h2>
-              <button className="jv-icon" onClick={() => setShowSettings(false)} aria-label="Close settings">
-                <CloseIcon />
-              </button>
+            <div className="lv-set-head">
+              <div className="jv-drawer-head">
+                <h2>Settings</h2>
+                <button className="jv-icon" onClick={() => setShowSettings(false)} aria-label="Close settings">
+                  <CloseIcon />
+                </button>
+              </div>
+              <div className="lv-tabs" role="tablist" aria-label="Settings">
+                {TABS.map(([id, name]) => (
+                  <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={(e) => { setTab(id); e.currentTarget.closest('.jv-drawer')?.scrollTo(0, 0); }}>{name}</button>
+                ))}
+              </div>
             </div>
 
-            <ModeEditor modes={modes} mode={mode} send={sendMode} />
+            {tab === 'modes' && <ModeEditor modes={modes} mode={mode} send={sendMode} />}
 
-            <label>
-              Core
-              <select value={settings.orb} onChange={(e) => update({ orb: e.target.value as Settings['orb'] })}>
-                <option value="dragon">Dragon ring (3D, follows your voice)</option>
-                <option value="neural">Dust cloud (3D particles)</option>
-                <option value="classic">Classic web (lighter, no WebGL)</option>
-              </select>
-            </label>
+            {tab === 'look' && (
+              <>
+                <LookEditor look={look} change={(l) => update({ look: l })} />
+                <label>
+                  Core
+                  <select value={settings.orb} onChange={(e) => update({ orb: e.target.value as Settings['orb'] })}>
+                    <option value="dragon">Dragon ring (3D, follows your voice)</option>
+                    <option value="neural">Dust cloud (3D particles)</option>
+                    <option value="classic">Classic web (lighter, no WebGL)</option>
+                  </select>
+                </label>
+              </>
+            )}
 
+            {tab === 'voice' && (
+              <>
             <label>
               Brain
               <select value={settings.model} onChange={(e) => update({ model: e.target.value as Settings['model'] })}>
@@ -1754,9 +1789,11 @@ export function UltronPage() {
               Say “Lostvayne” to start (follow-ups within 30 s don’t need it)
             </label>
 
-            <button className="jv-reset" onClick={() => update(DEFAULTS)}>
-              Reset to defaults
+            <button className="jv-reset" onClick={() => update({ ...DEFAULTS, look: settings.look, orb: settings.orb })}>
+              Reset these to defaults
             </button>
+              </>
+            )}
           </aside>
         </div>
       )}

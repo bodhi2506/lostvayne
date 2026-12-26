@@ -400,7 +400,7 @@ class DragonWidget:
         self.mode = tk.StringVar(value=modes.current()["name"])
         kinds = tk.Menu(self.menu, tearoff=0)
         for m in modes.everything():
-            kinds.add_radiobutton(label=f"{m['name'].capitalize()}: {m['about']}", value=m["name"], variable=self.mode, command=lambda: self._choose(self.mode.get()))
+            kinds.add_radiobutton(label=f"{modes.label(m)}: {m['about']}", value=m["name"], variable=self.mode, command=lambda: self._choose(self.mode.get()))
         self.menu.add_cascade(label="Mode", menu=kinds)
         self.menu.add_checkbutton(label="Show the name", variable=self.show_name, command=self._name)
         self.menu.add_separator()

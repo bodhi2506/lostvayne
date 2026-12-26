@@ -26,6 +26,10 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 
 ## Seven modes
 - `src/ultron/modes.py` holds them (`modes.json` holds the changes). Said ("Pride mode"), clicked (`components/Lostvayne/Modes.tsx`) or chosen in the widget's menu.
+- The user can make an eighth, stored under `own` with a name (`label`) and a seal. `_label` refuses names that mean something else. Windows refuses to swap
+  `modes.json` while the widget reads it: `_patient` tries again, and `_load` never lets a change replace a file it could not read.
+- Settings have three tabs. `frontend/src/lib/look.ts` + `components/Lostvayne/Look.tsx`: the world around the dragon (character, scene, night, storm, letters, sizes),
+  kept in the page's own settings. The night colours the paintings once (`turnViolet`, `Stage.tsx`), the smoke (`uNight`) and the lightning.
 - A mode adds its colour, and its manner and length to the system prompt. It never touches approvals. Only colour, length and manner can be changed, and they are checked (`_clean`).
 - The page asks `/v1/ultron/events` every two seconds and follows a mode chosen elsewhere. The widget dyes its filmed red frames (`Film.wear`).
 
