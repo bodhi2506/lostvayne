@@ -10,6 +10,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes as wt
 import math
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -193,6 +194,79 @@ def look(trace: Trace, heard: str = "", things: Callable[[Box, int], list[Thing]
     return Answer("done", describe(main[0]), main, **base)
 
 
+_THING = r"button|menu|tab|link|field|box|icon|setting|option|list|slider|checkbox|check box|entry"
+_WHERE = re.compile(
+    rf"^(?:please\s+)?(?:(?:can|could) you\s+)?(?:show me|point (?:to|at|me to)|where(?:'s| is| are)|find)\s+(?:where\s+)?(?:the|a|my)?\s*"
+    rf"(?P<name>.+?)(?:\s+(?P<kind>{_THING}))?(?:\s+is)?(?P<here>\s+(?:on|in|here|at)\s*(?:the|my|this)?\s*(?:screen|window|page|app|program)?)?\W*$",
+    re.I,
+)
+
+
+def wanted(said: str) -> str | None:
+    """"Show me the save button" -> "save". Only when a control or this screen is named: "Where is Paris?" is a question."""
+    m = _WHERE.match(said.strip())
+    return m["name"].strip() if m and (m["kind"] or (m["here"] or "").strip()) else None
+
+
+def _named(hwnd: int, name: str) -> list[tuple[float, Thing]]:
+    """The controls of a window that fit the name, best first. Reading only, for three seconds at most."""
+    import uiautomation as auto
+
+    from ultron.find_file import score, words
+
+    asked, hits, until = words(name), [], time.monotonic() + 3
+    for ctrl, _depth in auto.WalkControl(auto.ControlFromHandle(hwnd), maxDepth=22):
+        if time.monotonic() > until:
+            break
+        kind = ctrl.ControlTypeName.removesuffix("Control")
+        if kind not in KINDS or kind in ("Text", "Image", "DataItem", "TreeItem") or not ctrl.Name or len(ctrl.Name) > 90:
+            continue
+        s = score(asked, ctrl.Name)
+        if s >= 0.72 and not ctrl.IsOffscreen and (thing := _read(ctrl)) and not thing.password:
+            hits.append((s, thing))
+    return sorted(hits, key=lambda h: -h[0])
+
+
+def point_at(name: str, heard: str = "", find: Callable[[int, str], list[tuple[float, Thing]]] | None = None) -> Answer:
+    """Where that is in the window in front. It only points: clicking is up to you."""
+    from ultron.server.desktop_control import on_uia_thread
+
+    hwnd = ctypes.windll.user32.GetForegroundWindow()
+    if not hwnd:
+        return Answer("blocked", "There is no window in front.", heard=heard)
+    base = {"window": hwnd, "place": _place(hwnd), "region": _place(hwnd), "heard": heard}
+    if why := _refused(hwnd):
+        return Answer("blocked", why, heard=heard, region=base["region"])
+    try:
+        hits = (find or (lambda h, n: on_uia_thread(_named, h, n, timeout=6)))(hwnd, name)
+    except Exception:
+        return Answer("blocked", "Windows did not let me read that window.", heard=heard, region=base["region"])
+    if not hits:
+        return Answer("unclear", f"I see nothing called “{name}” in this window.", **base)
+    close = [t for s, t in hits if hits[0][0] - s < 0.06][:4]
+    if len(close) > 1:
+        return Answer("unclear", f"There are {len(close)} that fit. They are all marked.", close, **base)
+    return Answer("done", f"There it is. {describe(close[0])}", close, **base)
+
+
+def flight(start: tuple[float, float], end: tuple[float, float], share: float) -> tuple[float, float, float, float]:
+    """Where the pointer is after this share of its way: x, y, its direction in radians, and its size.
+
+    Adapted from animateBezierFlightArc in Clicky (OverlayWindow.swift), MIT License, Copyright (c) 2026 Farza. See NOTICE.
+    """
+    far = math.hypot(end[0] - start[0], end[1] - start[1])
+    bend = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - min(far * 0.2, 80.0))
+    t = share * share * (3 - 2 * share)
+    u = 1 - t
+    x, y = (u * u * start[i] + 2 * u * t * bend[i] + t * t * end[i] for i in (0, 1))
+    dx, dy = (2 * u * (bend[i] - start[i]) + 2 * t * (end[i] - bend[i]) for i in (0, 1))
+    return x, y, math.atan2(dy, dx), 1 + math.sin(share * math.pi) * 0.3
+
+
+def flight_time(start: tuple[float, float], end: tuple[float, float]) -> float:
+    return min(max(math.hypot(end[0] - start[0], end[1] - start[1]) / 800, 0.6), 1.4)
+
+
 def stale(a: Answer) -> bool:
     """The window has moved, closed or been covered: what is marked may be somewhere else now."""
     if not a.window:
@@ -211,6 +285,7 @@ class Circle:
         self.trace: Trace | None = None
         self.answer: Answer | None = None
         self.since = 0.0
+        self.start: tuple[int, int] | None = None  # where the pointer flies from
 
     def follow(self, down: Callable[[], bool]) -> None:
         self.clear()
@@ -233,8 +308,18 @@ class Circle:
         self.answer, self.since = look(trace, heard), time.monotonic()
         return self.answer
 
+    def show(self, name: str, heard: str = "") -> Answer:
+        """Point at something by its name. The pointer starts where the mouse is."""
+        self.clear()
+        p = wt.POINT()
+        ctypes.windll.user32.GetCursorPos(ctypes.byref(p))
+        answer = point_at(name, heard)
+        self.start, self.since = (p.x, p.y), time.monotonic()
+        self.answer = answer
+        return answer
+
     def clear(self) -> None:
-        self.trace = self.answer = None
+        self.trace = self.answer = self.start = None
 
     def check(self) -> None:
         """Esc, enough time, or a changed screen take the marks away."""

@@ -44,6 +44,7 @@ from ultron.parakeet import transcribe as parakeet_transcribe
 from ultron.safe_file import read_json, write_json
 from ultron import turn
 from ultron.open_ear import Microphone, is_voice, join_tail
+from ultron.circle import wanted
 from ultron.speech_learn import Learner, call_me
 from ultron.ultron_voice import PRIVATE, private
 
@@ -749,6 +750,11 @@ class Ears:
         self.app.mouth.recent = ""  # a question of the last answer is settled now
         if not keep:
             self.app.mouth.drop()  # one answer at a time: an older one still being made is no longer wanted
+        if self.app.s.get("circle") and (name := wanted(text)):
+            # Pointing stays on this PC: Windows says where the button is, and no model is asked.
+            self.app.set_state("thinking")
+            self.app.mouth.say(private(self.app.circle.show(name, text).text))
+            return
         text, note = self.learn.process(text)  # the user's own corrections
         if note:
             log.info("Learned: %s", note)

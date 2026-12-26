@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.wintypes as wt
+import math
 import textwrap
+import time
 from typing import Any
 
 import numpy as np
 
-from ultron.circle import Answer, Box
+from ultron.circle import Answer, Box, flight, flight_time
 from ultron.notch import THROUGH, _colour
 
 
@@ -81,6 +83,27 @@ def paint(screen: Box, scale: float, accent: tuple[int, int, int], points: list[
     return out.astype(np.uint8)
 
 
+def blade(screen: Box, scale: float, accent: tuple[int, int, int], x: float, y: float, turn: float, size: float, trail: list[tuple[float, float]]) -> np.ndarray:
+    """The pointer on its way: a small sword, point first, with a burning trail."""
+    from PIL import Image, ImageDraw
+
+    im = Image.new("RGBA", (screen[2] - screen[0], screen[3] - screen[1]))
+    d = ImageDraw.Draw(im)
+    k = scale * size * 1.25
+    for i in range(1, len(trail)):
+        share = i / len(trail)
+        d.line([(trail[i - 1][0] - screen[0], trail[i - 1][1] - screen[1]), (trail[i][0] - screen[0], trail[i][1] - screen[1])], (*accent, round(190 * share)), max(1, round(7 * share * scale)))
+    c, s = math.cos(turn), math.sin(turn)
+    at = lambda a, b: (x - screen[0] + (a * c - b * s) * k, y - screen[1] + (a * s + b * c) * k)  # noqa: E731
+    d.polygon([at(*p) for p in ((0, 0), (-10, -5), (-31, -4), (-31, 4), (-10, 5))], (246, 236, 224, 255), (20, 10, 14, 255))
+    d.polygon([at(*p) for p in ((-1, 0), (-10, 5), (-31, 4), (-31, 0))], (178, 164, 172, 255))
+    d.polygon([at(*p) for p in ((-31, -10), (-35, -10), (-35, 10), (-31, 10))], (*accent, 255))
+    d.polygon([at(*p) for p in ((-35, -3), (-48, -3), (-48, 3), (-35, 3))], (26, 14, 19, 255), (*accent, 255))
+    out = np.asarray(im).astype(np.uint16)
+    out[..., :3] = out[..., :3] * out[..., 3:] // 255
+    return out.astype(np.uint8)
+
+
 class Marks:
     """Lives in the widget's thread. It costs nothing while there is nothing to show."""
 
@@ -110,6 +133,28 @@ class Marks:
             self.win.destroy()
             self.win = self.glass = None
 
+    def _accent(self) -> tuple[int, int, int]:
+        return _colour((getattr(self.app, "mode", None) or {}).get("accent"))
+
+    def _fly(self, c: Any, answer: Answer) -> bool:
+        """One picture of the flight; False once it has arrived."""
+        b = answer.things[0].box
+        end = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+        share = (time.monotonic() - c.since) / flight_time(c.start, end)
+        if share >= 1:
+            return False
+        if self.win is None:
+            self._open(round(end[0]), round(end[1]))
+        self.drawn = None
+        trail = [flight(c.start, end, max(0.0, share - 0.02 * i))[:2] for i in range(14, -1, -1)]
+        self._through()
+        self.glass.show(blade(self.screen, self.scale, self._accent(), *flight(c.start, end, share), trail))
+        return True
+
+    def _through(self) -> None:
+        u = self.glass.u
+        u.SetWindowLongW(self.glass.hwnd, -20, u.GetWindowLongW(self.glass.hwnd, -20) | THROUGH)
+
     def step(self) -> None:
         c = self.app.circle
         c.check()
@@ -117,14 +162,13 @@ class Marks:
         if answer is None and (trace is None or len(trace.points) < 2):
             return self.close()
         points = list(trace.points) if trace else None
+        if answer and c.start and answer.things and self._fly(c, answer):
+            return
         key = (len(points) if points else 0, id(answer))
         if self.win is None:
-            self._open(*(points[0] if points else answer.region[:2]))
+            self._open(*(points[0] if points else (answer.things[0].box if answer.things else answer.region)[:2]))
         if key == self.drawn:
             return
         self.drawn = key
-        u = self.glass.u
-        style = u.GetWindowLongW(self.glass.hwnd, -20)
-        u.SetWindowLongW(self.glass.hwnd, -20, style | THROUGH)
-        accent = _colour((getattr(self.app, "mode", None) or {}).get("accent"))
-        self.glass.show(paint(self.screen, self.scale, accent, points, answer))
+        self._through()
+        self.glass.show(paint(self.screen, self.scale, self._accent(), points, answer))

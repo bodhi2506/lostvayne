@@ -156,6 +156,39 @@ def test_the_question_stays_here_and_nothing_is_done(monkeypatch):
     assert said == [f"{PRIVATE}This is the button “Delete”."] and logged == [] and app.circle.answer.heard == "Delete this." and app.words == ""
 
 
+@pytest.mark.parametrize("said, name", [("Show me the save button.", "save"), ("Where is the Wrap lines box?", "Wrap lines"), ("Can you point to the undo button?", "undo"),
+                                        ("where's the file menu in this window", "file"), ("Where is Paris?", None), ("Show me the weather", None), ("find the budget file", None),
+                                        ("Open the save dialog", None)])  # fmt: skip
+def test_what_it_shall_point_at(said, name):
+    assert c.wanted(said) == name
+
+
+def test_it_points_at_a_button_of_a_real_window_and_clicks_nothing(window, monkeypatch):
+    u = ctypes.windll.user32
+    front = u.GetForegroundWindow()
+    monkeypatch.setattr(u, "GetForegroundWindow", lambda: window.hwnd, raising=False)
+    k = c.Circle()
+    a = k.show("save copy", "Show me the save copy button")
+    assert a.state == "done" and a.things[0].name == "Save copy" and a.text.startswith("There it is.") and k.start
+    x0, y0, x1, y1 = a.things[0].box
+    assert abs(x0 - (window.x + 20)) < 4 and abs(y0 - (window.y + 20)) < 4
+    assert c.point_at("submarine").state == "unclear"
+    assert "off" in c.point_at("wrap lines").text, "it was only pointed at, not ticked"
+    assert not c.point_at("secret words").things, "what is in a password field is never read"
+    monkeypatch.undo()
+    assert u.GetForegroundWindow() == front
+
+
+def test_the_flight_ends_where_it_should():
+    a, b = (100.0, 600.0), (900.0, 200.0)
+    assert c.flight(a, b, 0)[:2] == a and c.flight(a, b, 1)[:2] == b
+    x, y, turn, size = c.flight(a, b, 0.5)
+    assert 100 < x < 900 and y < 400 and size == pytest.approx(1.3) and c.flight_time(a, b) == pytest.approx(1.118, abs=0.01)
+    from ultron import marks
+
+    assert marks.blade((0, 0, 1366, 768), 1.0, (255, 70, 50), x, y, turn, size, [a, (x, y)])[..., 3].max() == 255
+
+
 def test_the_marks_are_drawn_on_a_screen_of_any_scale():
     from ultron import marks
 

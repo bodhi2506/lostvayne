@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = ("modes", "launch_and", "jarvis", "claude_mode", "claude_stop", "ultron", "listening", "open_ear", "mute", "hands_off", "pilot", "hearing", "ears",
-         "speech_learn", "hermes_link", "remote_control", "transcript", "mcp_tools", "safe_file", "skills_folder", "context_memory", "private_voice", "find_file", "hold_to_talk", "test_circle")  # fmt: skip
+         "speech_learn", "hermes_link", "remote_control", "transcript", "mcp_tools", "safe_file", "skills_folder", "context_memory", "private_voice", "find_file", "hold_to_talk", "test_circle", "test_notch")  # fmt: skip
 FILES = sorted(str(p.relative_to(ROOT)) for d in ("tests", "tests/server") for p in (ROOT / d).glob("test_*.py") if any(w in p.name for w in WORDS))
 
 if __name__ == "__main__":

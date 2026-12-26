@@ -405,7 +405,7 @@ class DragonWidget:
         self.show_pill = tk.BooleanVar(value=app.s.get("pill", True))
         self.menu.add_checkbutton(label="Show the live notch at the top", variable=self.show_pill, command=self._pill)
         self.can_circle = tk.BooleanVar(value=app.s.get("circle", False))
-        self.menu.add_checkbutton(label="Circle to ask (a demo: hold Ctrl+Alt+Space and circle a button)", variable=self.can_circle, command=self._pill)
+        self.menu.add_checkbutton(label="Point and circle (a demo: \"Show me the Save button\", or circle it with Ctrl+Alt+Space held)", variable=self.can_circle, command=self._pill)
         self.menu.add_separator()
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
         from ultron.notch import Notch
