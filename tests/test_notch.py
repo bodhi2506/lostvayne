@@ -30,7 +30,15 @@ def made(monkeypatch):
     k.at = (900.0, 500.0)
     monkeypatch.setattr(k, "_pointer", lambda: k.at)
     monkeypatch.setattr(k, "_covered", lambda: False)
-    k.app, k.did, k.steps = app, did, lambda count=12: [k.step() for _ in range(count)]
+    k.t = k.clock()
+    monkeypatch.setattr(k, "clock", lambda: k.t)
+
+    def steps(count=12):
+        for _ in range(count):
+            k.t += 0.05
+            k.step()
+
+    k.app, k.did, k.steps = app, did, steps
     k.through = lambda: bool(k.glass.u.GetWindowLongW(k.glass.hwnd, -20) & n.THROUGH)
     yield k
     root.destroy()

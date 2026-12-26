@@ -19,6 +19,8 @@ from typing import Any, Callable
 
 import numpy as np
 
+from ultron.motion import fine
+
 log = logging.getLogger("ultron.desktop")
 NAME = "LOSTVAYNE"
 ALPHA = {"paused": 0.8}
@@ -449,8 +451,9 @@ class DragonWidget:
         self.win.bind("<Button-3>", self._open_menu)
         self.win.bind("<MouseWheel>", lambda e: self.resize(self.app.s.get("orb_size", 150) * (1.12 if e.delta > 0 else 1 / 1.12)))
         self._frame()
-        self._draw_marks()
-        self._draw_blade()
+        self._beat("notch", self.notch.step)
+        self._beat("marks", self._marks_step)
+        self._beat("sword", self.blade.step)
 
     def _fill_modes(self) -> None:
         """Again every time the menu opens: the user may have made a mode, or removed it, on the page."""
@@ -583,31 +586,24 @@ class DragonWidget:
             self._show()
         except Exception:
             log.exception("Showing the dragon failed")
-        try:
-            self.notch.step()
-        except Exception:
-            log.exception("Showing the status failed")
         self.root.after(50, self._frame)  # the speed the frames were filmed at
 
-    def _draw_blade(self) -> None:
+    def _beat(self, what: str, step: Callable[[], int]) -> None:
+        """The notch, the sword and the marks each have a beat of their own: the dragon's 20 pictures a second are too few for
+        something that glides or follows the hand. *step* says after how many milliseconds it wants to be drawn again."""
         if self.app.done:
             return
-        wait = 500
+        began, wait = time.perf_counter(), 500
         try:
-            wait = self.blade.step()
+            wait = step()
         except Exception:
-            log.exception("Showing the sword beside the mouse failed")
-        self.root.after(wait, self._draw_blade)
+            log.exception("Showing the %s failed", what)
+        fine(what, wait < 20)
+        self.root.after(max(1, wait - round((time.perf_counter() - began) * 1000)), self._beat, what, step)
 
-    def _draw_marks(self) -> None:
-        """In a beat of its own, because a drawn line has to follow the hand."""
-        if self.app.done:
-            return
-        try:
-            self.marks.step()
-        except Exception:
-            log.exception("Showing the marks failed")
-        self.root.after(14 if self.marks.quick else 60, self._draw_marks)
+    def _marks_step(self) -> int:
+        self.marks.step()
+        return 14 if self.marks.quick else 60
 
     def _show(self) -> None:
         visible = self.app.s.get("widget", True)

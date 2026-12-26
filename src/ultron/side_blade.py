@@ -16,34 +16,13 @@ from typing import Any
 
 import numpy as np
 
+from ultron.motion import Spring
 from ultron.notch import THROUGH, _colour
 
 SIZE = 104  # the window, without the scale; the point of the sword is in its middle
 BESIDE, PEN = (33.0, 25.0), (3.0, 3.0)
-OMEGA, DAMPING = 2 * math.pi / 0.2, 0.62  # a spring that is there after a fifth of a second and swings over a little
 REST_TURN = math.radians(-128)  # pointing up and left, at the mouse
 AFTER_S = 1.2
-
-
-class Spring:
-    """Follows a point softly, whatever the distance between two pictures is."""
-
-    def __init__(self) -> None:
-        self.x = self.y = self.vx = self.vy = 0.0
-
-    def jump(self, x: float, y: float) -> None:
-        self.x, self.y, self.vx, self.vy = x, y, 0.0, 0.0
-
-    def step(self, x: float, y: float, dt: float) -> None:
-        for _ in range(max(1, math.ceil(dt / 0.004))):
-            h = min(0.004, dt)
-            self.vx += (OMEGA * OMEGA * (x - self.x) - 2 * DAMPING * OMEGA * self.vx) * h
-            self.vy += (OMEGA * OMEGA * (y - self.y) - 2 * DAMPING * OMEGA * self.vy) * h
-            self.x += self.vx * h
-            self.y += self.vy * h
-            dt -= h
-            if dt <= 0:
-                return
 
 
 @lru_cache(maxsize=160)
