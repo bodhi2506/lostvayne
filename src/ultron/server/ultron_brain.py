@@ -447,7 +447,7 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
 # A free model sometimes stalls for 20 s without failing, so the router never moves on.
 # After HEDGE_S of silence a second model is asked too; whichever speaks first is used.
 HEDGE_MODEL = os.environ.get("ULTRON_HEDGE_MODEL", "gemini/gemini-3.5-flash-lite")
-HEDGE_S = 1.7  # nine of ten first words come before this
+HEDGE_S = 2.5  # nine of ten first words come before this, and the second model is the slower one: asking it sooner gains nothing
 
 
 def _first_to_answer(body: dict[str, Any]):
@@ -1009,14 +1009,23 @@ def _fix_heard(text: str) -> str:
 # stale prices) instead of calling its tools, so fetch the data first and hand it
 # over. ponytail: keyword heuristic; the model can still call tools for anything missed.
 _WEATHER_Q = re.compile(
-    r"\b(?:weather|temperature|forecast|raining|humidity)\b.*?\b(?:in|at|for|of)\s+([^?!.]+)",
+    r"\b(?:(?:weather|forecast|raining|humidity)\b.*?\b(?:in|at|for|of)|temperature\b.*?\bin)\s+([^?!.]+)",
     re.I,
 )
+# Searched for before the model is asked, which takes two to five seconds: so only what may have changed since the model
+# learned it. "How many legs has a spider?" and "Where is Peru?" are not such questions, and the model can still search by itself.
+_OFFICE = (
+    r"president|vice president|prime minister|chief minister|pm|cm|ceo|governor|mayor|king|queen|pope|captain|coach|champion|chairman|chairperson"
+    r"|owner|head|leader|minister|director|richest|world number one"
+)
 _LIVE_Q = re.compile(
-    r"\b(latest|current(?:ly)?|today'?s?|tonight|tomorrow|yesterday|this (?:week|month|year)"
-    r"|right now|news|headlines?|price|cost|rate|stocks?|shares?|score|won|winner|results?"
-    r"|election|weather|temperature|forecast|who is|who's|who won|when is"
-    r"|where is|how much|how many)\b",
+    r"\b(?:latest|newest|current(?:ly)?|today'?s?|tonight|tomorrow|yesterday|(?:this|last|next) (?:week|month|year|season|match|game|race)|right now|these days"
+    r"|news|headlines?|prices?|stocks?|share price|(?:exchange|interest|repo|inflation|unemployment) rate|exchange rates|scores?|who won|winners?|elections?|weather|forecast"
+    r"|(?:match|exam|election|lottery|game|race|poll) results?|results? of the (?:match|game|race|exam|election|poll)"
+    r"|how much (?:is|are) (?:a|an|the|one|\d)|how much (?:does|do|did|would) .{1,60}\bcost|cost of (?:a|an|the|living)"
+    r"|how many (?:people live|followers|subscribers|users|cases|deaths|inhabitants|medals)|population of"
+    rf"|who(?: is|'s| are|'re) (?:the |our |\w+'s )?(?:\w+ ){{0,2}}(?:{_OFFICE})|when (?:is|does) (?!it\b|the best\b))\b"
+    r"|\bwhen (?:is|does) (?!it\b|the best\b)\w",
     re.I,
 )
 _ASK = re.compile(
