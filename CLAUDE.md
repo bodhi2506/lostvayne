@@ -33,6 +33,7 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
   With the page open the desktop app answers and the page is kept out (`/v1/ultron/hold`, `keep_page_out`). While muted only with `hold_only`.
 - `circle.py` + `marks.py` + `screen_text.py`: outlines (`Trace.kind`), off by default (`circle` in desktop.json). Windows' text recognition through
   `read_screen.ps1` (stdin, nothing on the disk), questions to Ollama on this PC only (`_here`). `Circle.kept`: the marks, in memory. Never logged.
+- `speaker.py`: the only place that opens or closes sound. PortAudio dies (0xc0000374) when two threads close the same stream; `sd.wait()` closes it too.
 - `side_blade.py`: the sword beside the mouse (`blade`: keys, always, never).
 - Speed: `voice_line.py` keeps the connection to the online voice open; `_first_try` answers plain questions without tools (`_is_plain`, the model hands over
   with LOOKUP); `_LIVE_Q` decides what is searched first. Free models are throttled after many test questions: measure old and new in turns, and few.

@@ -14,6 +14,7 @@ The evening:
 - **Draw around anything** with Ctrl+Alt held, and ask about it, now or later. It is read and answered on this PC.
 - **A sword beside the mouse**: with your voice in its flame, spinning while it thinks, and you draw with its point. Always, with Ctrl+Alt, or never.
 - **Heard sooner**: one open line to the online voice (a sentence in about 0.4 s instead of 1 s), a short way for plain questions, and no web search for what never changes.
+- **Fixed: Lostvayne could vanish** when it was muted or interrupted at the same moment from two sides. All sound now goes through one gate.
 - **Find a file by voice**, read-only and only on this PC (switched off until you want it), and as a demo **"Show me the Save button"** and **circle to ask**: it points, and never clicks.
 - **The launch is always heard**: also when Lostvayne is running already (a click skips it). The widget is ready together with the window, and "Lostvayne online" comes when it can really hear you.
 - **A calmer window**: the side panel folds away. The widget comes back by itself when another program has minimised it.

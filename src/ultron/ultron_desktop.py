@@ -42,7 +42,7 @@ from ultron.core.paths import get_config_dir, keys_file
 from ultron.parakeet import load as load_parakeet
 from ultron.parakeet import transcribe as parakeet_transcribe
 from ultron.safe_file import read_json, write_json
-from ultron import turn
+from ultron import speaker, turn
 from ultron.open_ear import Microphone, is_voice, join_tail
 from ultron.circle import wanted
 from ultron.hold_keys import HoldKeys
@@ -420,10 +420,8 @@ class Mouth:
             self.q.put((self.gen, text))
 
     def stop(self) -> None:
-        import sounddevice as sd
-
         self.gen += 1
-        sd.stop()
+        speaker.stop()
         if self._sapi is not None:
             try:
                 self._sapi.Speak("", 3)  # SVSFlagsAsync | SVSFPurgeBeforeSpeak
@@ -479,12 +477,10 @@ class Mouth:
                 return  # offline: they are voiced when needed
 
     def chime(self) -> None:
-        import sounddevice as sd
-
         if self.s.get("ack", True) and not self.speaking:
             try:
                 tone, sr = _chime()
-                sd.play(tone, sr)
+                speaker.play(tone, sr)
                 self.last_spoke = time.time() + len(tone) / sr  # the chime once came back as "Yeah."
             except Exception:
                 log.warning("Chime failed", exc_info=True)
@@ -516,7 +512,6 @@ class Mouth:
 
     def _loop(self) -> None:
         import comtypes
-        import sounddevice as sd
 
         comtypes.CoInitialize()
         while True:
@@ -529,8 +524,8 @@ class Mouth:
                     self.voiced = f"{self.voiced} {text}"[-800:]
                     self.now = text
                     if audio is not None:
-                        sd.play(*audio)
-                        sd.wait()
+                        if speaker.play(*audio, wanted=lambda now=gen: now == self.gen):
+                            speaker.wait()
                     else:
                         self._local(text, gen)
             except Exception:
@@ -884,7 +879,7 @@ class Ears:
                 time.sleep(0.03)
             dev = pick_mic(self.app.s["mic"])
             try:
-                with sd.InputStream(
+                with speaker.microphone(
                     samplerate=SR,
                     channels=1,
                     dtype="int16",
@@ -907,10 +902,8 @@ class Ears:
 
     def _only_now(self, stt) -> None:
         """Muted, but the keys may open the microphone (the user has switched that on): for as long as they are held."""
-        import sounddevice as sd
-
         try:
-            with sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=CHUNK, device=pick_mic(self.app.s["mic"])) as stream:
+            with speaker.microphone(samplerate=SR, channels=1, dtype="int16", blocksize=CHUNK, device=pick_mic(self.app.s["mic"])) as stream:
                 with Microphone(stream, CHUNK, self._own_voice, lambda: None) as mic:
                     self._held(mic, stt)
         except Exception:
