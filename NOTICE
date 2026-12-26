@@ -18,7 +18,8 @@ Paper: "OpenJarvis: Personal AI, On Personal Devices", arXiv:2605.17172.
 Lostvayne is an independent project and is not affiliated with or endorsed by any of them.
 
 Clicky, https://github.com/farzaa/clicky
-The curve on which the pointer flies (src/ultron/circle.py, "flight") is adapted from its OverlayWindow.swift, under this licence:
+The curve on which the pointer flies (src/ultron/circle.py, "flight") and the way the second pointer hangs beside the mouse
+(src/ultron/side_blade.py) are adapted from its OverlayWindow.swift, under this licence:
 
 MIT License
 

@@ -768,6 +768,7 @@ class Ears:
             threading.Thread(target=self.app.brain.ask, args=(text,), daemon=True).start()
 
     def _summoned(self, how: str) -> None:
+        self.app.by_keys = False
         """Woken by hand (claps or the hotkey) instead of by name."""
         log.info("Woken by %s", how)
         self.app.mouth.stop()
@@ -1064,6 +1065,7 @@ class Ears:
         elif hasattr(stream, "since"):  # what was said while it was still busy with something else counts from the moment of the press
             stream.since(time.time() - 0.5)
         self.app.mouth.stop()
+        self.app.by_keys = True  # the sword stays beside the mouse until this is answered
         self.app.keep_page_out()
         circles = self.app.s.get("circle", False)
         if circles:
@@ -1134,6 +1136,7 @@ class Ears:
 
     def _hear(self, stream, stt, frames, noise, wake_word: bool) -> None:
         s = self.app.s
+        self.app.by_keys = False
         expect()
         start = last_voice = time.time()
         voiced = bool(frames)
@@ -1564,6 +1567,7 @@ class UltronApp:
 
         self.circle = Circle()  # used only when it was switched on in the widget's menu
         self.keys = HoldKeys(self._keys_held)  # Ctrl+Alt
+        self.by_keys = False
         self.hint: tuple[str, str, float] = ("", "", 0.0)  # a title, a line, and until when the notch shows them
         self.level, self.words = 0.0, ""  # for the status at the top: how loud you are, and what was understood
         self.state = ""

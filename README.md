@@ -104,7 +104,8 @@ Press it and play Full Counter: strike the ember back before it falls. All of it
 | **Memory** | Folders with plain text files that you can open and change: about you, people, projects, work, home. A search is built from them, and only the lines that fit a question are sent along |
 | **Your screen** | What it tells you about your screen is spoken by this PC, and is never sent along with a later question |
 | **Finding a file** | "Find the holiday plan file" is answered without any model: names only, in one approved folder. It never opens anything, and asks when two names are alike. Switch it on in the settings, under Voice |
-| **Point and circle** (a demo) | "Show me the Save button": a small sword flies there and marks it. Or hold Ctrl+Alt+Space, draw a loop around a button and ask what it is. It reads what Windows tells a screen reader: no picture is taken, nothing is clicked. Switch it on in the widget's menu |
+| **Mark anything** | Hold Ctrl+Alt and draw any outline, or underline something, on any screen. Windows itself reads the text inside, a local model answers, and what you marked is kept as context until you close Lostvayne or say "Forget what I marked". The picture is never saved, password fields and protected windows are left alone, and nothing is clicked. Switch it on in the widget's menu |
+| **"Show me the Save button"** | A small sword flies there and marks it. It never clicks |
 
 `python scripts/offline_check.py` proves the file search with the Wi-Fi off. The tests run with an alarm that fails them when anything reaches for the network.
 
@@ -175,7 +176,8 @@ cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.ex
 |---|---|
 | "Lost Vein, what is the time in London?" | Wakes it and asks in one go. After an answer you have 8 seconds to go on without the name |
 | Two claps, or tap `Ctrl+Alt+Space` | Wakes it |
-| Hold `Ctrl+Alt+Space` while you speak | Sends it the moment you let go. `Esc` throws it away |
+| Hold `Ctrl+Alt` while you speak | Listens at once, in any program, and answers when you let go. `Esc` throws it away |
+| Hold `Ctrl+Alt` and draw around something | Ask about it. Later, "What does the error I marked mean?" works as well |
 | "Stop", "quiet", "enough", "bas", "chup" | Silent at once |
 | "Wait a sec", "hold on", "ek minute" | On hold. "I'm back" goes on with what you had asked |
 | `Ctrl+Alt+M` | Mutes and unmutes every microphone |

@@ -29,7 +29,13 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
   history (also `lib/privacy.ts`) and out of the kept talks. A new tool that reads the screen returns `{"final": ...}` and gets the mark by itself.
 - `find_file.py`: read-only, own route `/v1/ultron/find`, asked by the page before the brain. No logging, no network import, one request with a number.
   Off by default (`findFiles`); the gate is `scripts/offline_check.py` with the Wi-Fi off (`--rehearse` with it on). Folder: `ULTRON_FIND_FOLDER`.
-- `circle.py` + `marks.py`: circle to ask, off by default (`circle` in desktop.json). Describes only; `_refused` keeps it out of protected windows.
+- `hold_keys.py`: Ctrl+Alt alone (polling, no keyboard hook; the right Alt never counts). `Ears._held` records, `_written` uses what was written down in pauses.
+  With the page open the desktop app answers and the page is kept out (`/v1/ultron/hold`, `keep_page_out`). While muted only with `hold_only`.
+- `circle.py` + `marks.py` + `screen_text.py`: outlines (`Trace.kind`), off by default (`circle` in desktop.json). Windows' text recognition through
+  `read_screen.ps1` (stdin, nothing on the disk), questions to Ollama on this PC only (`_here`). `Circle.kept`: the marks, in memory. Never logged.
+- `side_blade.py`: the sword beside the mouse (`blade`: keys, always, never).
+- Speed: `voice_line.py` keeps the connection to the online voice open; `_first_try` answers plain questions without tools (`_is_plain`, the model hands over
+  with LOOKUP); `_LIVE_Q` decides what is searched first. Free models are throttled after many test questions: measure old and new in turns, and few.
 - `context_memory.py`: folders in `~/.openultron/context` are the memory, `context-index.db` is only built from them. Never in the repository.
 - `notch.py`: the live notch (setting `pill`), in the widget's thread. `Ears._held`: hold to talk. `lib/pet.ts` + `Companion.tsx`: the mask above the sword
   (`step` moves, `draw` paints, shapes from `sins.json`). The user wants it small and fierce, never cute.

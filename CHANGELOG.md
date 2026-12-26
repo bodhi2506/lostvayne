@@ -10,6 +10,10 @@ The evening:
 - **Voices**: fourteen to choose from, with a button to listen first. "This PC" works without the internet, and sounds natural with the small Kitten voice.
 - **Hold to talk**: keep Ctrl+Alt+Space down while you speak. Esc throws it away. A tap still calls it.
 - **A live notch at the top of the screen**, with the seal of the sin that is on: Listening, Thinking, Speaking, Say yes or no, and the words. Clicks go through it.
+- **Hold Ctrl+Alt to talk**, without a third key and without waiting: the first syllable is already in it. It also works while the window is open.
+- **Draw around anything** with Ctrl+Alt held, and ask about it, now or later. It is read and answered on this PC.
+- **A sword beside the mouse**: with your voice in its flame, spinning while it thinks, and you draw with its point. Always, with Ctrl+Alt, or never.
+- **Heard sooner**: one open line to the online voice (a sentence in about 0.4 s instead of 1 s), a short way for plain questions, and no web search for what never changes.
 - **Find a file by voice**, read-only and only on this PC (switched off until you want it), and as a demo **"Show me the Save button"** and **circle to ask**: it points, and never clicks.
 - **The launch is always heard**: also when Lostvayne is running already (a click skips it). The widget is ready together with the window, and "Lostvayne online" comes when it can really hear you.
 - **A calmer window**: the side panel folds away. The widget comes back by itself when another program has minimised it.

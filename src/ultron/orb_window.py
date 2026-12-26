@@ -423,6 +423,11 @@ class DragonWidget:
         self.menu.add_checkbutton(label="Show the name", variable=self.show_name, command=self._name)
         self.show_pill = tk.BooleanVar(value=app.s.get("pill", True))
         self.menu.add_checkbutton(label="Show the live notch at the top", variable=self.show_pill, command=self._pill)
+        self.beside = tk.StringVar(value=app.s.get("blade", "keys"))
+        swords = tk.Menu(self.menu, tearoff=0)
+        for name, how in (("Always", "always"), ("While I hold Ctrl+Alt, and until it has answered", "keys"), ("Never", "never")):
+            swords.add_radiobutton(label=name, value=how, variable=self.beside, command=self._pill)
+        self.menu.add_cascade(label="Sword beside the mouse", menu=swords)
         self.while_muted = tk.BooleanVar(value=app.s.get("hold_only", False))
         self.menu.add_checkbutton(label="Holding Ctrl+Alt also works while muted", variable=self.while_muted, command=self._pill)
         self.can_circle = tk.BooleanVar(value=app.s.get("circle", False))
@@ -435,6 +440,9 @@ class DragonWidget:
         from ultron.marks import Marks
 
         self.marks = Marks(app, self.root)
+        from ultron.side_blade import SideBlade
+
+        self.blade = SideBlade(app, self.root, self.scale)
         self.win.bind("<ButtonPress-1>", self._down)
         self.win.bind("<B1-Motion>", self._drag)
         self.win.bind("<ButtonRelease-1>", self._up)
@@ -442,6 +450,7 @@ class DragonWidget:
         self.win.bind("<MouseWheel>", lambda e: self.resize(self.app.s.get("orb_size", 150) * (1.12 if e.delta > 0 else 1 / 1.12)))
         self._frame()
         self._draw_marks()
+        self._draw_blade()
 
     def _fill_modes(self) -> None:
         """Again every time the menu opens: the user may have made a mode, or removed it, on the page."""
@@ -503,6 +512,7 @@ class DragonWidget:
 
     def _pill(self) -> None:
         self.app.s["pill"], self.app.s["circle"], self.app.s["hold_only"] = self.show_pill.get(), self.can_circle.get(), self.while_muted.get()
+        self.app.s["blade"] = self.beside.get()
         self.save(self.app.s)
 
     def _name(self) -> None:
@@ -578,6 +588,16 @@ class DragonWidget:
         except Exception:
             log.exception("Showing the status failed")
         self.root.after(50, self._frame)  # the speed the frames were filmed at
+
+    def _draw_blade(self) -> None:
+        if self.app.done:
+            return
+        wait = 500
+        try:
+            wait = self.blade.step()
+        except Exception:
+            log.exception("Showing the sword beside the mouse failed")
+        self.root.after(wait, self._draw_blade)
 
     def _draw_marks(self) -> None:
         """In a beat of its own, because a drawn line has to follow the hand."""
