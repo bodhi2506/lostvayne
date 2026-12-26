@@ -9,8 +9,9 @@ The evening:
 - **Private stays private.** What it says about your screen no longer goes to the online voice or along with the next question.
 - **Voices**: fourteen to choose from, with a button to listen first. "This PC" works without the internet, and sounds natural with the small Kitten voice.
 - **Hold to talk**: keep Ctrl+Alt+Space down while you speak. Esc throws it away. A tap still calls it.
-- **A small status at the top of the screen**: Listening, Thinking, Speaking, On hold, Say yes or no. Clicks go through it.
-- **Find a file by voice**, read-only and only on this PC (switched off until you want it), and **circle to ask** as a demo.
+- **A live notch at the top of the screen**, with the seal of the sin that is on: Listening, Thinking, Speaking, Say yes or no, and the words. Clicks go through it.
+- **Find a file by voice**, read-only and only on this PC (switched off until you want it), and as a demo **"Show me the Save button"** and **circle to ask**: it points, and never clicks.
+- **The launch is always heard**: also when Lostvayne is running already (a click skips it). The widget is ready together with the window, and "Lostvayne online" comes when it can really hear you.
 - **A calmer window**: the side panel folds away. The widget comes back by itself when another program has minimised it.
 - What was overheard leaves the log after a week.
 - **An alarm for the tests**: any attempt to reach the network fails them. It found seven that did.

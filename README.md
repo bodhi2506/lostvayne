@@ -58,6 +58,9 @@ paper, fill a spreadsheet, or hand a bigger task to Claude Code. It runs on a no
 
 The floating dragon lives on your desktop in any size, from 76 to 320 pixels. Turn the mouse wheel over it, drag it, or right-click for more.
 
+**The live notch** hangs at the top edge of the screen: a thin ember at rest, a blade with the seal of your sin while it listens, thinks and speaks.
+Push the mouse against the edge to see the last words, and to mute or silence it. Clicks go through it, and it stays away from films and games.
+
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## Seven modes, one for each sin
@@ -101,7 +104,7 @@ Press it and play Full Counter: strike the ember back before it falls. All of it
 | **Memory** | Folders with plain text files that you can open and change: about you, people, projects, work, home. A search is built from them, and only the lines that fit a question are sent along |
 | **Your screen** | What it tells you about your screen is spoken by this PC, and is never sent along with a later question |
 | **Finding a file** | "Find the holiday plan file" is answered without any model: names only, in one approved folder. It never opens anything, and asks when two names are alike. Switch it on in the settings, under Voice |
-| **Circle to ask** (a demo) | Hold Ctrl+Alt+Space, draw a loop around a button with the mouse, and ask what it is. It reads what Windows tells a screen reader: no picture is taken, nothing is clicked. Switch it on in the widget's menu |
+| **Point and circle** (a demo) | "Show me the Save button": a small sword flies there and marks it. Or hold Ctrl+Alt+Space, draw a loop around a button and ask what it is. It reads what Windows tells a screen reader: no picture is taken, nothing is clicked. Switch it on in the widget's menu |
 
 `python scripts/offline_check.py` proves the file search with the Wi-Fi off. The tests run with an alarm that fails them when anything reaches for the network.
 

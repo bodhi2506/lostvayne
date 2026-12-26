@@ -31,7 +31,11 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
   Off by default (`findFiles`); the gate is `scripts/offline_check.py` with the Wi-Fi off (`--rehearse` with it on). Folder: `ULTRON_FIND_FOLDER`.
 - `circle.py` + `marks.py`: circle to ask, off by default (`circle` in desktop.json). Describes only; `_refused` keeps it out of protected windows.
 - `context_memory.py`: folders in `~/.openultron/context` are the memory, `context-index.db` is only built from them. Never in the repository.
-- `pill.py`: status at the top. `Ears._held`: hold to talk. `lib/pet.ts` + `Companion.tsx`: the companion (`step` moves, `draw` paints).
+- `notch.py`: the live notch (setting `pill`), in the widget's thread. `Ears._held`: hold to talk. `lib/pet.ts` + `Companion.tsx`: the mask above the sword
+  (`step` moves, `draw` paints, shapes from `sins.json`). The user wants it small and fierce, never cute.
+- `circle.point_at` + `marks.blade`: "Show me the ... button" (same switch as circle). The flight curve is from Clicky (MIT, see NOTICE).
+- Launch: `Lostvayne.exe` plays song and voice, with `--open` (widget, tray) it goes straight to the page. The seals of the widget end with `launch.ready`,
+  as the window does; "Lostvayne online" waits for the ears.
 - `ULTRON_OFFLINE_VOICE`: folder of Kitten nano v0.8 (sherpa-onnx release `tts-models`, 31 MB); without it, or when it stays silent, Windows' own voice
   speaks offline. sherpa-onnx 2 ignores espeak data, so `_kitten` makes the phonemes with phonemizer and passes `phoneme_codepoints`. Only the server
   loads it (115 MB, about 7 s, `warm()`); the desktop app asks `/v1/ultron/speak` (`Mouth._from_server`). 0.7 s of work per second of speech.

@@ -106,9 +106,14 @@ fn main() {
             // From the widget or the tray it opens at once. The shortcut always gets the launch, also when it is running already.
             let direct = std::env::args().any(|a| a == "--open");
             let first = running.filter(|_| direct).map_or_else(|| WebviewUrl::App("index.html".into()), WebviewUrl::External);
+            // Never larger than the free part of the screen, or the typing bar is below its edge. 40 is the title bar.
+            let room = app.primary_monitor().ok().flatten().map_or((1240.0, 800.0), |m| {
+                let size = m.work_area().size.to_logical::<f64>(m.scale_factor());
+                (size.width - 16.0, size.height - 40.0)
+            });
             WebviewWindowBuilder::new(app, "main", first)
                 .title("Lostvayne")
-                .inner_size(1240.0, 800.0)
+                .inner_size(1240.0_f64.min(room.0), 800.0_f64.min(room.1))
                 .min_inner_size(420.0, 520.0)
                 .center()
                 .background_color(Color(5, 1, 2, 255))
