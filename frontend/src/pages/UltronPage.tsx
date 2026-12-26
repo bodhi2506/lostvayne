@@ -7,6 +7,8 @@ import { authHeaders, synthesizeSpeech, transcribeAudio, type TranscriptionResul
 import { Storm } from '../lib/storm';
 import { LookEditor } from '../components/Lostvayne/Look';
 import { MemoryEditor } from '../components/Lostvayne/Memory';
+import { VoicePicker } from '../components/Lostvayne/Voices';
+import { forCloud, PRIVATE } from '../lib/privacy';
 import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
 import { type Cut, CutIn, Sketch, Stage } from '../components/Lostvayne/Stage';
 import { cleanLook, LOOK, type Look, tone, turnOf } from '../lib/look';
@@ -743,7 +745,7 @@ export function UltronPage() {
         { role: 'user', content: 'Who are you, and are you Nemotron or made by NVIDIA?' },
         { role: 'assistant', content: `I am Lostvayne, ${s.callMe || 'sir'}, an Artificial Intelligence created by your creator.` },
       ];
-      const messages = [{ role: 'system', content: systemPrompt(s) }, ...persona, ...historyRef.current.slice(-HISTORY_LIMIT)];
+      const messages = [{ role: 'system', content: systemPrompt(s) }, ...persona, ...historyRef.current.slice(-HISTORY_LIMIT).map((m) => ({ ...m, content: forCloud(m.content) }))];
 
       // Sentences are voiced as soon as they complete, in order, so speech
       // starts long before the whole reply has been generated.
@@ -751,8 +753,11 @@ export function UltronPage() {
       const speak = (sentence: string) => {
         const clean = cleanForSpeech(sentence, s.creator);
         if (!/[a-z0-9]/i.test(clean)) return;
+        const own = clean.includes(PRIVATE); // only ever spoken by this PC
         const audio =
-          s.engine === 'kokoro'
+          own
+            ? ultronSpeech(clean, abort.signal).catch(() => null)
+            : s.engine === 'kokoro'
             ? synthesizeSpeech(clean, { voiceId: s.kokoroVoice, speed: s.rate, signal: abort.signal }).catch(() => null)
             : s.engine === 'ultron'
               ? (clean === ACK ? ackSpeech() : ultronSpeech(clean, abort.signal)).catch(() => null)
@@ -765,8 +770,8 @@ export function UltronPage() {
             setStats((st) => ({ ...st, firstWord: performance.now() - t0 }));
             go('speaking');
           }
-          if (s.engine !== 'browser' && blob) await playKokoro(blob, runId);
-          else await playBrowser(clean, runId);
+          if ((own || s.engine !== 'browser') && blob) await playKokoro(blob, runId);
+          else if (!own) await playBrowser(clean, runId); // the browser's voices may be online
         });
       };
 
@@ -805,7 +810,7 @@ export function UltronPage() {
         let m: RegExpMatchArray | null;
         while ((m = pending.match(/^([\s\S]*?[.!?…])(\s+)/))) {
           speak(m[1]);
-          pending = pending.slice(m[0].length);
+          pending = (full.includes(PRIVATE) ? PRIVATE : '') + pending.slice(m[0].length);
         }
       };
       // The brain adds live data, Gmail, PC control, memory and reminders,
@@ -1724,13 +1729,15 @@ export function UltronPage() {
             <label>
               Voice engine
               <select value={settings.engine} onChange={(e) => update({ engine: e.target.value as Settings['engine'] })}>
-                <option value="ultron">Lostvayne (deep, soft)</option>
+                <option value="ultron">Lostvayne (choose a voice below)</option>
                 <option value="browser">Instant (browser neural voices)</option>
                 <option value="kokoro">Kokoro (local, ~3 s per sentence)</option>
               </select>
             </label>
 
-            {settings.engine === 'browser' ? (
+            {settings.engine === 'ultron' ? (
+              <VoicePicker onChange={() => { ackAudio = null; }} />
+            ) : settings.engine === 'browser' ? (
               <label>
                 Voice
                 <select value={settings.browserVoice} onChange={(e) => update({ browserVoice: e.target.value })}>
@@ -1757,10 +1764,12 @@ export function UltronPage() {
               </label>
             )}
 
-            <label>
-              Speaking speed <output>{settings.rate.toFixed(2)}×</output>
-              <input type="range" min="0.7" max="1.5" step="0.05" value={settings.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
-            </label>
+            {settings.engine !== 'ultron' && (
+              <label>
+                Speaking speed <output>{settings.rate.toFixed(2)}×</output>
+                <input type="range" min="0.7" max="1.5" step="0.05" value={settings.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
+              </label>
+            )}
 
             <label>
               Lostvayne calls you

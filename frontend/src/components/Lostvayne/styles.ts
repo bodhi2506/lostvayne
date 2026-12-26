@@ -305,6 +305,21 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 .lv-folders span,.lv-folders small{color:var(--ash);font-size:14px}
 .lv-folders small{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jv-reset:disabled{opacity:.45;cursor:default}
+.lv-voices{display:grid;gap:6px;max-height:296px;overflow-y:auto;padding-right:4px}
+.lv-voices>div{display:flex;background:rgba(255,255,255,.03);border-left:3px solid transparent}
+.lv-voices>.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.lv-voices button{background:none;border:0;color:inherit;cursor:pointer;text-align:left;font:inherit}
+.lv-voices button[role=radio]{flex:1;padding:9px 12px;min-height:44px}
+.lv-voices b{display:block;font:600 16px/1.3 var(--display);color:var(--bone)}
+.lv-voices small{color:var(--ash);font-size:14px}
+.lv-hear{width:48px;display:flex;align-items:center;justify-content:center;gap:3px}
+.lv-hear i{width:3px;height:10px;background:var(--ash);transform:scaleY(.5);transition:transform .2s,background .2s}
+.lv-hear i:nth-child(2){transform:scaleY(1.4)}
+.lv-hear:hover i,.lv-hear.on i{background:var(--acc)}
+.lv-hear.on i{animation:lv-talk .5s ease-in-out infinite alternate}
+.lv-hear.on i:nth-child(2){animation-delay:.15s}.lv-hear.on i:nth-child(3){animation-delay:.3s}
+@keyframes lv-talk{from{transform:scaleY(.4)}to{transform:scaleY(1.9)}}
+@media (prefers-reduced-motion:reduce){.lv-hear.on i{animation:none}}
 @keyframes lv-in-left{from{transform:translateX(-60px);opacity:0}}
 @keyframes lv-hear{50%{transform:scale(.72)}}
 @keyframes lv-dot{50%{transform:rotate(45deg) scale(.45)}}

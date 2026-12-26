@@ -216,7 +216,9 @@ def log_talk(said: str, answer: str) -> None:
     """One question and its answer, in the file of the day."""
     from ultron.server.ultron_safety import looks_secret, redact
 
-    said, answer = " ".join(said.split()), " ".join(answer.split())
+    from ultron.ultron_voice import for_cloud
+
+    said, answer = " ".join(said.split()), for_cloud(" ".join(answer.split()))  # a kept talk may be sent along later
     if len(said.split()) < 3 or not answer or not keeps_talks() or looks_secret(said) or looks_secret(answer):
         return
     try:

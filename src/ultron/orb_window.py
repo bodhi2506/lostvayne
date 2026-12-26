@@ -551,6 +551,8 @@ class DragonWidget:
         self.tick += 1
         if self.tick % 40 == 0:
             self.win.attributes("-topmost", True)
+            if self.glass.u.IsIconic(self.glass.hwnd):  # another program minimised everything; it has no taskbar button to come back
+                self.glass.u.ShowWindow(self.glass.hwnd, 4)  # without taking the keyboard
         if mode := getattr(self.app, "mode", None):
             self.film.wear(mode["accent"])
         launch = getattr(self.app, "launch", None)

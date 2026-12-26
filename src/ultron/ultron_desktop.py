@@ -45,6 +45,7 @@ from ultron.safe_file import read_json, write_json
 from ultron import turn
 from ultron.open_ear import Microphone, is_voice, join_tail
 from ultron.speech_learn import Learner, call_me
+from ultron.ultron_voice import PRIVATE
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME_DIR = get_config_dir()
@@ -404,7 +405,7 @@ class Mouth:
         self.voiced = ""  # the part of it that was really heard in the room
         self.recent = ""  # what Lostvayne just said, to tell its echo from the user
         self._sapi = None
-        self._cache: dict[tuple[str, str], object] = {}
+        self._cache: dict[tuple[str, str, str], object] = {}
         threading.Thread(target=self._warm, daemon=True).start()
         threading.Thread(target=self._synth, daemon=True, name="ultron-voice").start()
         threading.Thread(target=self._loop, daemon=True, name="ultron-mouth").start()
@@ -440,17 +441,16 @@ class Mouth:
     def _edge(self, text: str) -> np.ndarray | None:
         from ultron import ultron_voice
 
-        voice = self.s.get("voice") or ""
-        if (voice, text) in self._cache:
-            return self._cache[voice, text]
+        voice = ultron_voice.LOCAL if self.s["private_voice"] else self.s.get("voice") or ""
+        key = (voice, str(ultron_voice.settings()), text)  # another voice chosen in the window counts at once
+        if key in self._cache:
+            return self._cache[key]
         audio = _trimmed(*ultron_voice.synth(text, voice or None))
         if text in map(call_me, _READY_PHRASES):
-            self._cache[voice, text] = audio
+            self._cache[key] = audio
         return audio
 
     def _warm(self) -> None:
-        if self.s["private_voice"]:
-            return
         for phrase in map(call_me, _READY_PHRASES):
             try:
                 self._edge(phrase)
@@ -487,14 +487,10 @@ class Mouth:
                 continue
             self.making = True
             audio = None
-            if not self.s["private_voice"]:
-                try:
-                    audio = self._edge(text)
-                except Exception as exc:
-                    log.warning(
-                        "Online voice failed (%s); using the offline voice",
-                        type(exc).__name__,
-                    )
+            try:
+                audio = self._edge(text)
+            except Exception as exc:
+                log.warning("Online voice failed (%s); using the offline voice", type(exc).__name__)
             self.ready.put((gen, text, audio))
 
     def _loop(self) -> None:
@@ -613,7 +609,7 @@ class Brain:
                     pending += delta
                     while m := re.match(r"^([\s\S]*?[.!?…])(\s+)", pending):
                         self.mouth.say(_persona(m.group(1)))
-                        pending = pending[m.end() :]
+                        pending = (PRIVATE if PRIVATE in full else "") + pending[m.end() :]
         except Exception as exc:
             log.warning("Brain request failed: %s", exc)
             full = full or "Sorry sir, I can't reach my brain right now."

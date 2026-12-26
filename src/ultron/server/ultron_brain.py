@@ -606,7 +606,9 @@ def _run_tool_raw(conv: str, name: str, args: dict[str, Any], said: str = "") ->
                 return untrusted.format("a web page", json.dumps(result["page"]))
             if isinstance(result, dict) and "final" in result:
                 # Private answer (e.g. local screen reading): shown to the user, not sent to the cloud.
-                _FINAL[conv] = result["final"]
+                from ultron.ultron_voice import private
+
+                _FINAL[conv] = private(result["final"])
                 return "Answered the user directly."
             if isinstance(result, dict) and "untrusted" in result:
                 return untrusted.format(
@@ -1071,9 +1073,11 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
     work grows (no tools = easy, 1-2 tool rounds = normal, 3+ = hard), and
     {"type": "tool", "name": ..., "phase": "start" | "end"} around each tool.
     """
+    from ultron.ultron_voice import for_cloud
+
     messages = [
-        {**m, "content": _fix_heard(m["content"])}
-        if m.get("role") == "user" and isinstance(m.get("content"), str)
+        {**m, "content": _fix_heard(m["content"]) if m.get("role") == "user" else for_cloud(m["content"])}
+        if isinstance(m.get("content"), str)
         else m
         for m in messages
     ]
@@ -1561,6 +1565,40 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
 
 class _SpeakRequest(BaseModel):
     text: str = Field(max_length=1500)
+    # Only to listen to a voice before choosing it
+    voice: str | None = None
+    fx: float | None = Field(default=None, ge=0, le=1)
+    rate: int | None = Field(default=None, ge=-30, le=30)
+
+
+class _VoiceRequest(BaseModel):
+    voice: str | None = None
+    fx: float | None = Field(default=None, ge=0, le=1)
+    rate: int | None = Field(default=None, ge=-30, le=30)
+
+
+def _voices() -> dict[str, Any]:
+    from ultron import ultron_voice as v
+
+    model = v.offline_model()
+    return {**v.settings(), "voices": [{"id": k, "name": n, "about": a} for k, (n, a) in v.VOICES.items()], "offline": model.name if model else ""}
+
+
+@ultron_router.get("/v1/ultron/voice")
+def ultron_get_voice(request: Request) -> dict[str, Any]:
+    _check(request)
+    return _voices()
+
+
+@ultron_router.post("/v1/ultron/voice")
+def ultron_set_voice(req: _VoiceRequest, request: Request) -> dict[str, Any]:
+    _check(request, json_body=True)
+    from ultron import ultron_voice
+
+    if req.voice is not None and req.voice not in ultron_voice.VOICES:
+        raise HTTPException(status_code=422, detail="There is no such voice.")
+    ultron_voice.choose(req.model_dump(exclude_none=True))
+    return _voices()
 
 
 @ultron_router.post("/v1/ultron/speak")
@@ -1570,7 +1608,8 @@ def ultron_speak(req: _SpeakRequest, request: Request) -> Response:
     from ultron import ultron_voice
 
     try:
-        audio, sr = ultron_voice.synth(req.text)
+        voice = req.voice if req.voice in ultron_voice.VOICES else None
+        audio, sr = ultron_voice.synth(req.text, voice, req.fx, req.rate)
     except Exception as exc:
         logger.warning("Lostvayne voice failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="voice unavailable") from exc

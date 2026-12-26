@@ -1,22 +1,77 @@
-"""Lostvayne's voice: a deep Edge neural voice plus a metallic, layered effect.
+"""Lostvayne's voice: an online neural voice plus a metallic, layered effect, or a voice on this PC.
 
-Used by the desktop app, the HUD (/v1/ultron/speak) and Telegram voice notes.
+Used by the desktop app, the HUD (/v1/ultron/speak) and Telegram voice notes. The user picks it in the settings (voice.json).
 ponytail: plain numpy/scipy filters (comb + doubling + ring mod), no DSP library.
-Tune with ULTRON_VOICE / ULTRON_PITCH / ULTRON_FX (0 = clean, 0.4 = soft, the default, 1 = metallic).
+Tune the defaults with ULTRON_VOICE / ULTRON_PITCH / ULTRON_FX (0 = clean, 0.4 = soft, the default, 1 = metallic).
+
+What is marked PRIVATE, like a description of the screen, is only ever spoken on this PC.
 """
 
 from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import os
 import re
+import threading
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 
+from ultron.core.paths import get_config_dir
+from ultron.safe_file import read_json, write_json
+
+log = logging.getLogger("ultron.desktop")
 VOICE = os.environ.get("ULTRON_VOICE", "en-US-ChristopherNeural")
 PITCH = os.environ.get("ULTRON_PITCH", "-7Hz")
 RATE = os.environ.get("ULTRON_RATE", "-4%")
+PRIVATE = "\u2063"  # an invisible sign in front of a sentence that must not leave this PC
+LOCAL = "this-pc"
+VOICES: dict[str, tuple[str, str]] = {
+    "en-US-ChristopherNeural": ("Christopher", "Deep and calm, as it came"),
+    "en-US-AndrewNeural": ("Andrew", "Warm and natural"),
+    "en-US-BrianNeural": ("Brian", "Casual and sincere"),
+    "en-US-GuyNeural": ("Guy", "Lively, with passion"),
+    "en-US-AvaNeural": ("Ava", "Expressive and caring"),
+    "en-US-EmmaNeural": ("Emma", "Cheerful and clear"),
+    "en-GB-RyanNeural": ("Ryan", "British, like a butler"),
+    "en-GB-SoniaNeural": ("Sonia", "British, friendly"),
+    "en-IN-PrabhatNeural": ("Prabhat", "Indian English"),
+    "en-IN-NeerjaNeural": ("Neerja", "Indian English, friendly"),
+    "hi-IN-MadhurNeural": ("Madhur", "For answers in Hindi"),
+    "hi-IN-SwaraNeural": ("Swara", "For answers in Hindi"),
+    "bn-IN-BashkarNeural": ("Bashkar", "For answers in Bengali"),
+    "bn-IN-TanishaaNeural": ("Tanishaa", "For answers in Bengali"),
+    LOCAL: ("This PC", "Works without the internet; nothing is sent"),
+}
+
+
+def settings() -> dict[str, Any]:
+    """The chosen voice, how strong the effect is (0..1), and the speed in percent."""
+    try:
+        d = read_json(get_config_dir() / "voice.json") or {}
+    except OSError:
+        d = {}
+    out: dict[str, Any] = {"voice": VOICE, "fx": float(os.environ.get("ULTRON_FX", "0.4")), "rate": int(re.sub(r"[^-\d]", "", RATE) or 0)}
+    return {**out, **_valid(d)}
+
+
+def _valid(d: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if d.get("voice") in VOICES:
+        out["voice"] = d["voice"]
+    for key, low, high in (("fx", 0.0, 1.0), ("rate", -30, 30)):
+        if isinstance(d.get(key), (int, float)) and not isinstance(d[key], bool):
+            out[key] = type(low)(min(high, max(low, d[key])))
+    return out
+
+
+def choose(change: dict[str, Any]) -> dict[str, Any]:
+    now = {**(read_json(get_config_dir() / "voice.json") or {}), **_valid(change)}
+    write_json(get_config_dir() / "voice.json", now)
+    return settings()
 
 
 def fx(audio: np.ndarray, sr: int, amount: float | None = None) -> np.ndarray:
@@ -50,27 +105,100 @@ def fx(audio: np.ndarray, sr: int, amount: float | None = None) -> np.ndarray:
 def spoken(text: str) -> str:
     """Spelled Lostvayne, said "lost vein". Its old name, from a folder or a web address
     a reply mentions, is never said."""
-    return re.sub(r"/?\b(?:lostvayne|(?:open)?ultron)\b", "Lost Vein", text, flags=re.I)
+    return re.sub(r"/?\b(?:lostvayne|(?:open)?ultron)\b", "Lost Vein", text.replace(PRIVATE, ""), flags=re.I)
 
 
-def synth(text: str, voice: str | None = None) -> tuple[np.ndarray, int]:
-    """Text -> (mono float32 audio with the Lostvayne effect, sample rate). Needs internet (Edge TTS)."""
+def private(text: str) -> str:
+    """Marks every sentence, because an answer is spoken and split sentence by sentence."""
+    return PRIVATE + re.sub(r"(?<=[.!?…])(\s+)(?=\S)", rf"\1{PRIVATE}", text.strip())
+
+
+def for_cloud(text: str) -> str:
+    """An earlier answer as a cloud model may see it: without what was private in it."""
+    before, mark, _ = text.partition(PRIVATE)
+    return f"{before.rstrip()} (A private answer. It stays on this PC.)".strip() if mark else text
+
+
+def synth(text: str, voice: str | None = None, amount: float | None = None, rate: int | None = None) -> tuple[np.ndarray, int]:
+    """Text -> (mono float32 audio with the Lostvayne effect, sample rate). Private text and the voice of this PC need no internet."""
+    now = settings()
+    voice, amount, rate = voice or now["voice"], now["fx"] if amount is None else amount, now["rate"] if rate is None else rate
+    if voice == LOCAL or PRIVATE in text:
+        return offline(text, amount, rate)
     import edge_tts
     import soundfile as sf
 
-    text = spoken(text)
-
     async def grab() -> bytes:
         buf = b""
-        async for chunk in edge_tts.Communicate(
-            text, voice or VOICE, rate=RATE, pitch=PITCH
-        ).stream():
+        async for chunk in edge_tts.Communicate(spoken(text), voice, rate=f"{rate:+d}%", pitch=PITCH if voice == VOICE else "+0Hz").stream():
             if chunk["type"] == "audio":
                 buf += chunk["data"]
         return buf
 
     data, sr = sf.read(io.BytesIO(asyncio.run(grab())), dtype="float32")
-    return fx(data, sr), sr
+    return fx(data, sr, amount), sr
+
+
+_offline_lock = threading.Lock()
+_model: Any = None
+
+
+def offline_model() -> Path | None:
+    """The folder of a neural voice for sherpa-onnx (Kitten, Kokoro or Piper), when there is one."""
+    d = os.environ.get("ULTRON_OFFLINE_VOICE", "").strip()
+    return Path(d) if d and (Path(d) / "tokens.txt").is_file() else None
+
+
+def _neural() -> Any:
+    """Loads it once. The kind is seen from its files."""
+    global _model
+    folder = offline_model()
+    if folder is None or _model is not None:
+        return _model
+    import sherpa_onnx as so
+
+    net = next((p for p in [*sorted(folder.glob("*int8*.onnx")), *sorted(folder.glob("*.onnx"))]), None)
+    voices, data = folder / "voices.bin", folder / "espeak-ng-data"
+    if net is None:
+        return None
+    files = {"model": str(net), "tokens": str(folder / "tokens.txt"), "data_dir": str(data) if data.is_dir() else ""}
+    if voices.is_file():
+        kind = "kitten" if "kitten" in folder.name.lower() else "kokoro"
+        part = (so.OfflineTtsKittenModelConfig if kind == "kitten" else so.OfflineTtsKokoroModelConfig)(voices=str(voices), **files)
+    else:
+        kind, part = "vits", so.OfflineTtsVitsModelConfig(lexicon="", **files)
+    _model = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(**{kind: part}, num_threads=2), max_num_sentences=1))
+    return _model
+
+
+def offline(text: str, amount: float = 0.0, rate: int = 0) -> tuple[np.ndarray, int]:
+    """Made on this PC: the neural voice when there is one, otherwise the voice of Windows."""
+    text = spoken(text)
+    with _offline_lock:
+        try:
+            if model := _neural():
+                got = model.generate(text, sid=int(os.environ.get("ULTRON_OFFLINE_SPEAKER", "0")), speed=1 + rate / 100)
+                return fx(np.asarray(got.samples, np.float32), got.sample_rate, amount), got.sample_rate
+        except Exception:
+            log.warning("The neural voice of this PC failed; using the one of Windows", exc_info=True)
+        return fx(_windows(text, rate), 22050, amount), 22050
+
+
+def _windows(text: str, rate: int) -> np.ndarray:
+    import comtypes
+    import comtypes.client
+
+    comtypes.CoInitialize()
+    try:
+        voice, stream = comtypes.client.CreateObject("SAPI.SpVoice"), comtypes.client.CreateObject("SAPI.SpMemoryStream")
+        stream.Format.Type = 22  # 22 kHz, 16 bit, mono
+        voice.AudioOutputStream = stream
+        voice.Rate = round(rate / 10)
+        voice.Speak(text)
+        return np.frombuffer(bytes(stream.GetData()), np.int16).astype(np.float32) / 32768
+    finally:
+        voice = stream = None
+        comtypes.CoUninitialize()
 
 
 def wav_bytes(
