@@ -1,0 +1,158 @@
+<div align="center">
+
+<img src="assets/readme/launch.webp" alt="Lostvayne starting: a red dragon curled into a ring, seven seals igniting around it, and a swordsman with torn black wings" width="100%">
+
+# Lostvayne
+
+**Your own voice assistant for Windows. It listens on your PC, does things for you, and asks before anything risky.**
+
+[![Licence](https://img.shields.io/badge/licence-Apache--2.0-8a35e8)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-ff2a1f)](#install)
+[![Python](https://img.shields.io/badge/Python-3.11%20to%203.13-8a35e8)](pyproject.toml)
+[![Local first](https://img.shields.io/badge/network-this%20PC%20only-ff2a1f)](SECURITY.md)
+[![Built on OpenJarvis](https://img.shields.io/badge/built%20on-OpenJarvis-8a35e8)](https://github.com/open-jarvis/OpenJarvis)
+[![Built on Open Ultron](https://img.shields.io/badge/built%20on-Open%20Ultron-ff2a1f)](https://github.com/codeWithNitish01/OpenUltron)
+
+[What it does](#what-it-does) &nbsp;&nbsp; [Install](#install) &nbsp;&nbsp; [Talking to it](#talking-to-it) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Credits](#credits)
+
+</div>
+
+---
+
+Say **"Lost Vein"**, or clap twice. Ask it something, or give it a job: open an app, search the web in a window you can watch, find a project on GitHub, read a
+paper, fill a spreadsheet, or hand a bigger task to Claude Code. It runs on a normal laptop with two cores and no graphics card.
+
+<img src="assets/readme/main.webp" alt="The main window: the dragon ring in the middle, the Warden of the Ring on the right, an ink sketch and first suggestions on the left" width="100%">
+
+## What it does
+
+| | |
+|---|---|
+| **Hears you well** | Speech becomes text on your PC, with your own words and names. It waits for the end of your sentence, also when you pause to think. |
+| **Knows when to be quiet** | "Stop" silences it at once, even over its own voice. "Wait a sec" puts it on hold while you talk to somebody else. The mute button closes every microphone. |
+| **Seven modes, one for each sin** | Wrath is short and direct, Gluttony explains everything, Pride writes polished letters. Every mode has its colour, and you can change all of them. |
+| **Works for you** | Apps, windows, web search, reminders, calendar, mail drafts, screenshots explained, documents, YouTube transcripts, arXiv papers, Excel. |
+| **Hands over big jobs** | Claude Code and Hermes Agent take tasks in a folder you approve. You see and allow every command. |
+| **Pilot mode** | "Pilot mode. Open Calculator and add 12 and 30." It uses the mouse and keyboard, and stops when you touch the mouse. |
+| **Free to run** | Free cloud models one after another, and a local model when they are away or you are offline. |
+
+<img src="assets/readme/widget.png" alt="The floating dragon in its moods: starting with seven seals, waiting, listening, thinking, speaking, on hold and muted" width="100%">
+
+The floating dragon lives on your desktop in any size, from 76 to 320 pixels. Turn the mouse wheel over it, drag it, or right-click for more.
+
+<img src="assets/readme/modes.png" alt="The dragon in the colours of the seven modes: Wrath red, Envy green, Greed orange, Sloth blue, Lust pink, Gluttony violet, Pride gold" width="100%">
+
+Say "Pride mode", or click a seal at the top of the window. In the settings you choose the colour of each mode, how long its answers are, and how it talks.
+
+## Install
+
+You need Windows 10 or 11, [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js 22](https://nodejs.org) and a microphone.
+
+**1. Get it**
+
+```powershell
+git clone https://github.com/bodhi2506/lostvayne.git Lostvayne
+cd Lostvayne
+uv sync --extra server --extra desktop --extra voice --extra browser --extra speech --extra ultron-desktop
+cd frontend; npm ci; npm run build; npm run build:launch; cd ..
+```
+
+**2. The models that think.** [OmniRoute](https://www.npmjs.com/package/omniroute) puts free cloud models in a row, and [Ollama](https://ollama.com/download) is the local reserve.
+
+```powershell
+npm install -g omniroute
+ollama pull qwen3.5:2b
+```
+
+Get a free key from [NVIDIA](https://build.nvidia.com) or [OpenRouter](https://openrouter.ai), then double-click `Add Lostvayne Keys.cmd` and paste it there. In OmniRoute
+(`http://127.0.0.1:20128`) make a combo with the name `ultron-free` from the models you like.
+
+**3. The models that hear.** Download [Parakeet TDT 0.6B v2 for sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) (int8) and, if you like,
+[Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3), and write their places into `env/cloud-keys.env`. Without them Whisper is used.
+
+```powershell
+xcopy env.example env\
+notepad env\cloud-keys.env
+```
+
+**4. The window.** With [Rust](https://rustup.rs) you can build it yourself. Without it, everything works in an Edge window.
+
+```powershell
+uv run python scripts/make_launch_sound.py
+cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.exe; cd ..
+```
+
+**5. Start.** Double-click `Lostvayne.exe`, or `Start Lostvayne.cmd`. The first start takes longer; the launch screen shows how far it is.
+
+## Talking to it
+
+| Say or press | What happens |
+|---|---|
+| "Lost Vein, what is the time in London?" | Wakes it and asks in one go. After an answer you have 8 seconds to go on without the name |
+| Two claps, or `Ctrl+Alt+Space` | Wakes it |
+| "Stop", "quiet", "enough", "bas", "chup" | Silent at once |
+| "Wait a sec", "hold on", "ek minute" | On hold. "I'm back" goes on with what you had asked |
+| `Ctrl+Alt+M` | Mutes and unmutes every microphone |
+| "Sloth mode", "Which mode are you in?" | Changes the mode, or tells you which one is on |
+| "Claude mode" | Your next words go to Claude Code |
+| "No, I said ..." | It remembers the correction |
+
+## How it works
+
+```mermaid
+flowchart LR
+  you((You)) -- voice --> dragon[Floating dragon<br/>src/ultron/ultron_desktop.py]
+  you -- voice, text --> window[Lostvayne window<br/>app + frontend]
+  dragon --> brain[Brain and safety rules<br/>src/ultron/server]
+  window --> brain
+  brain --> free[Free cloud models<br/>OmniRoute]
+  brain --> local[Local model<br/>Ollama]
+  brain -- asks you first --> tools[PC, browser, files]
+  brain -- asks you first --> mcp[MCP servers<br/>Excel, documents, papers, YouTube]
+  brain -- you approve each command --> agents[Claude Code, Hermes]
+```
+
+Everything listens on `127.0.0.1` only. What leaves your PC is the text of a question, to the cloud model you chose, and the text of an answer, to the online voice. Both have an offline replacement.
+The limits are written in code: see [SECURITY.md](SECURITY.md).
+
+| Folder | What is in it |
+|---|---|
+| `app/` | the window and its launch screen (Tauri, Rust) |
+| `frontend/` | the page inside it (React, WebGL without a library) |
+| `src/ultron/` | the assistant: hearing, voice, brain, tools, and the OpenJarvis framework underneath |
+| `scripts/` | makes the art, the music and the widget pictures, and checks what is published |
+| `docs/` | [design notes](docs/design-notes.md): the research behind the look |
+| `.claude/skills/` | a guide that picks the right skills when Claude Code works on this project |
+| `env/` | your keys. Not in this repository, and never will be |
+
+## Working on it
+
+```powershell
+uv sync --extra server --extra desktop --extra voice --extra browser --extra speech --extra ultron-desktop --extra dev
+uv run pytest tests/test_dragon_ears.py tests/test_hearing.py tests/test_launch_and_widget.py tests/server/test_mute.py -q
+cd frontend; npx vitest run
+git config core.hooksPath .githooks      # looks for secrets before every push
+```
+
+`CLAUDE.md` tells people and coding agents how the parts fit together.
+
+## Credits
+
+Lostvayne would not exist without **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)** (Stanford) and **[Open Ultron](https://github.com/codeWithNitish01/OpenUltron)** by Nitish.
+**[CREDITS.md](CREDITS.md)** says which part comes from which project.
+
+If you use the framework in research, please cite the OpenJarvis paper:
+
+```bibtex
+@misc{saadfalcon2026openjarvispersonalaipersonal,
+  title  = {OpenJarvis: Personal AI, On Personal Devices},
+  author = {Jon Saad-Falcon and Avanika Narayan and Robby Manihani and Tanvir Bhathal and Herumb Shandilya and Hakki Orhun Akengin and Gabriel Bo and Andrew Park and Matthew Hart and Caia Costello and Chuan Li and Christopher R{\'e} and Azalia Mirhoseini},
+  year   = {2026},
+  eprint = {2605.17172},
+  archivePrefix = {arXiv}
+}
+```
+
+The name is a tribute to *The Seven Deadly Sins* by Nakaba Suzuki. This is an unofficial fan project with its own art, character and music.
+
+Licensed under the [Apache License 2.0](LICENSE).

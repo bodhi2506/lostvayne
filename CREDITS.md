@@ -1,0 +1,51 @@
+# What comes from where
+
+Lostvayne stands on other people's work. This page says which part comes from which project, and what was added here.
+
+## The two projects it is built from
+
+| Project | Licence | What Lostvayne takes from it |
+|---|---|---|
+| **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)** by Hazy Research and the Scaling Intelligence Lab, Stanford | Apache-2.0 | The framework underneath: engines (Ollama, cloud), agents, tools and registries, memory and storage, skills, connectors, channels such as Telegram, the MCP client, the `ultron` command line and most of the test suite |
+| **[Open Ultron](https://github.com/codeWithNitish01/OpenUltron)** by Nitish | Apache-2.0 | The voice assistant on top: tray app, wake word, the voice page, the OmniRoute engine with its local fallback, the assistant brain and its everyday tools (PC, reminders, calendar, mail drafts, Telegram remote) and the first Pilot mode |
+
+Inside the code the package is still called `ultron`, as in those projects, so that improvements from upstream can be merged.
+
+## What was added in Lostvayne
+
+| Part | Where |
+|---|---|
+| Own Windows app with a launch screen that follows the real start | `app/`, `src/ultron/launch.py` |
+| 3D dragon, lightning, network, seven seals, comic-style page | `frontend/src/lib/{dragonOrb,storm,seals}.ts`, `frontend/src/components/Lostvayne/` |
+| Floating dragon in any size, with mute button | `src/ultron/orb_window.py`, `scripts/film_orb.py` |
+| Hearing: Parakeet, sentences heard as a whole, own words, end of a sentence, "stop", "wait a sec", no answers to its own voice | `src/ultron/{parakeet,turn,ultron_desktop,speech_learn}.py`, `frontend/src/lib/listening.ts` |
+| Claude mode and handing tasks to Claude Code, with a click for every command | `src/ultron/server/{claude_mode,task_handoff}.py` |
+| Hermes Agent as a helper, in its own folder and with approvals | `src/ultron/server/hermes_link.py` |
+| MCP servers with rules that do not depend on the model | `src/ultron/server/mcp_tools.py` |
+| Pilot mode rewritten with safety rules | `src/ultron/server/pilot_mode.py` |
+| Search in a visible Chrome, GitHub search and downloads | `src/ultron/server/{live_search,github_download}.py` |
+| Launch music | `scripts/make_launch_sound.py` |
+
+## Programs and models it works with
+
+They are installed separately and are not part of this repository.
+
+| | Used for | Licence |
+|---|---|---|
+| [NVIDIA Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | hearing, offline | CC-BY-4.0, Apache-2.0 |
+| [Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3) by Pipecat | is the sentence finished? | BSD-2-Clause |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | hearing, when Parakeet is not there | MIT |
+| [OmniRoute](https://www.npmjs.com/package/omniroute) | free cloud models in a row | see its page |
+| [Ollama](https://ollama.com) | local models | MIT |
+| [edge-tts](https://github.com/rany2/edge-tts) | the voice | see its page |
+| [Tauri](https://tauri.app) | the app window | MIT or Apache-2.0 |
+| [Hermes Agent](https://github.com/NousResearch/hermes-agent), [Claude Code](https://claude.com/claude-code) | optional helpers for bigger jobs | see their pages |
+
+## Art and music
+
+The dragon, the sky, the seals and the music are made by code in this repository. The Warden of the Ring (`assets/art`) is an original
+character: the drawings were made with Canva's image generator from our own description and then cut out and coloured by `scripts/cut_art.py`.
+The ideas behind it are in [docs/design-notes.md](docs/design-notes.md).
+
+The name and the theme are a tribute to *The Seven Deadly Sins* by Nakaba Suzuki. This is an unofficial fan project, not affiliated
+with or endorsed by its rights holders, by Stanford University, or by the authors of the projects above.

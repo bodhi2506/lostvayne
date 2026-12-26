@@ -1,0 +1,52 @@
+# Secrets and everything personal
+/env/
+.env
+.env.*
+!**/.env.example
+*.pem
+*.key
+*.pfx
+*credentials*.json
+*credentials*.toml
+/recordings/
+CLAUDE.local.md
+*.m4a
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Page and app
+node_modules/
+dist/
+*.tsbuildinfo
+/src/ultron/server/static/
+/app/target/
+/app/gen/
+/Lostvayne.exe
+/app/ui/launch.mp3
+*.lnk
+
+# What it writes while it runs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+logs/
+*.npz
+!/src/ultron/orb_frames/*.npz
+
+# Editors and systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

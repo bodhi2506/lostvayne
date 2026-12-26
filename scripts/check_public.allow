@@ -1,0 +1,22 @@
+# Made-up examples, each looked at by hand. path: kind
+frontend/src/types/connectors.ts: mail address
+src/ultron/connectors/imessage.py: mail address
+tests/analytics/test_redaction.py: AWS key
+tests/analytics/test_redaction.py: Slack token
+tests/connectors/test_imap.py: mail address
+tests/connectors/test_imessage.py: mail address
+tests/connectors/test_outlook.py: mail address
+tests/security/test_boundary_guard.py: API key
+tests/security/test_boundary_guard.py: AWS key
+tests/security/test_credential_stripper.py: API key
+tests/security/test_credential_stripper.py: AWS key
+tests/security/test_credential_stripper.py: GitHub token
+tests/security/test_log_sanitization.py: API key
+tests/security/test_log_sanitization.py: AWS key
+tests/security/test_log_sanitization.py: Slack token
+tests/security/test_scanner.py: AWS key
+tests/security/test_scanner.py: private key
+tests/security/test_taint.py: GitHub token
+tests/security/test_taint.py: private key
+tests/server/test_webhook_routes.py: mail address
+src/ultron/server/ultron_brain.py: mail address

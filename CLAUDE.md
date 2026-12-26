@@ -1,0 +1,85 @@
+# Lostvayne: notes for the next person or agent
+
+Windows voice assistant, built on Open Ultron and OpenJarvis (CREDITS.md). The name is said "lost vein".
+Code identifiers, URLs (`/ultron`) and the data folder keep the old name `ultron` on purpose, so that upstream changes can be merged.
+Start with the skill `lostvayne-orchestrator`: it says which other skill fits which job. What is special about one PC is in
+`CLAUDE.local.md` and `env/settings.env`; Git ignores both.
+
+## Running
+- `Lostvayne.exe` (or `Start Lostvayne.cmd`), `Stop Lostvayne.cmd`, `Add Lostvayne Keys.cmd`. The window opens after 30 to 40 s on a small laptop, everything after 55 s.
+- Server on port 8010, which also serves the built page at `/lostvayne`; OmniRoute 20128, Ollama 11434. `ULTRON_DEV=1` brings Vite back (5173).
+- Data, settings and logs: `~/.openultron` (`desktop.json`, `desktop.log`, `desktop-services.log`, `launch.json`, `modes.json`, `speech.json`).
+- Keys: `env/cloud-keys.env` (`core/paths.py`, `keys_file`; without that file the old place in the data folder). Never print it. `env/settings.env` holds places and preferences.
+- Python: `uv sync --extra server --extra desktop --extra voice --extra browser --extra speech --extra ultron-desktop`. Page: `npm run build`, `npm run build:launch`.
+- App: `cargo build --release` in `app/`. The program only shows windows; it starts `pythonw -m ultron.ultron_desktop --app`.
+
+## How it works
+- `src/ultron/ultron_desktop.py`: tray app, wake word, listening loop, two claps, hotkeys (Ctrl+Alt+Space, Ctrl+Alt+M mute), speech queue.
+- `src/ultron/launch.py`: the steps of a start, with times learned from the last one, written to `launch.json` for the window and the widget.
+- `src/ultron/server/ultron_brain.py`: replies. Instant commands first, then cloud models with tools. Risky actions are
+  drafts that run only after "yes"; slow ones answer "On it" and report later (`_do_now`).
+- `src/ultron/server/claude_mode.py`: Claude tasks. `decide()` rules on every action: files only in the approved folder,
+  each command shown in a pop-up and run only after a click, some commands never. `_Updates` speaks progress.
+- `src/ultron/server/task_handoff.py`: tool `do_task`, hands work to Claude from normal conversation.
+- `src/ultron/server/live_search.py`, `github_download.py`: visible Chrome search, GitHub search and downloads.
+- `src/ultron/ultron_voice.py`: voice and its effect (`ULTRON_FX` 0.4 = soft, 1 = metallic).
+
+## Seven modes
+- `src/ultron/modes.py` holds them (`modes.json` holds the changes). Said ("Pride mode"), clicked (`components/Lostvayne/Modes.tsx`) or chosen in the widget's menu.
+- A mode adds its colour, and its manner and length to the system prompt. It never touches approvals. Only colour, length and manner can be changed, and they are checked (`_clean`).
+- The page asks `/v1/ultron/events` every two seconds and follows a mode chosen elsewhere. The widget dyes its filmed red frames (`Film.wear`).
+
+## Look
+- `docs/design-notes.md`: research, colours, motion, the Warden. Read it before changing the look.
+- `frontend/src/lib/dragonOrb.ts` (WebGL2 dragon), `storm.ts` (lightning and `burst`), `seals.ts`, `launchPage.ts`; page parts in `frontend/src/components/Lostvayne`.
+- `scripts/film_orb.py` films the dragon into `src/ultron/orb_frames` for the widget (`orb_window.py`); run it after changing the model, one mood at a time.
+- `scripts/paint_scene.py` paints the sky, ruins, ground and brush; `cut_art.py` cuts out the drawings; `make_launch_sound.py` composes the music; `readme_pictures.py` makes the README pictures.
+- The name is Meliodas's sword, so the look has jobs, not decoration: the typing bar is the sword, tools split the dragon into four clones,
+  `hard` thinking burns black, an interruption is a Full Counter. Original artwork only.
+- The widget never takes the keyboard (`WS_EX_NOACTIVATE`) and uses about 1 % of a core when idle. Keep it so.
+
+## Listening
+- The page never stops recording: `finishUtterance` closes one recording and opens the next at once, `settle` joins the pieces
+  (`frontend/src/lib/listening.ts`). Speaking on before an answer has begun takes the question back (`takeBack`) and adds to it.
+- `src/ultron/turn.py`: is the speaker done? Words (`unfinished`) plus sound (Smart Turn). Judge it 0.2 s after the last word: after 0.9 s nearly twice as many pauses fool it.
+- `src/ultron/parakeet.py`: speech to text. Pieces of one turn are heard again as a whole (`_Turn`); repeated hotwords are noise (`_BABBLE`); own words come from `speech_learn.py`.
+- It must not answer itself: `_own_words`, `ECHO_S`, one answer at a time (`Brain.asked`). "Stop" works over its own voice (`_says_stop`).
+- "Wait a sec" holds (`_hold`, `wantsHold`), "I'm back" goes on. Mute closes every microphone: `assistant_tools.mic_muted`, `/v1/ultron/mute`.
+- `_NEEDS_THOUGHT`: requests with "this", "these", "setup" go to the model, never word for word into a search box.
+- `_NOT_DONE`/`_CLAIMS_DONE` catch a false "it's downloaded"; `_THINKS_ALOUD` keeps a model's reasoning from being spoken.
+- `desktop_control._hands_off`: no typing or clicking in command windows, Claude, or our own approval pop-ups, not even after a yes.
+
+## MCP servers
+- `src/ultron/server/mcp_tools.py`; the list is `mcp-servers.json` in the data folder. Every use asks unless the tool is listed under "free".
+  Excel and documents must keep asking. Key files, private folders and this PC's own web pages are refused (`_unsafe`); files are copied to `_before-changes` before a change. No API keys are passed on.
+- Free models can't be trusted with these, so code decides: "reads" and "for" rules pick the server, `_mistake` checks a step before
+  the user is asked, `_STEP_ASKED` catches questions the model only imitates, `_JOBS` tells it what was really done.
+  Arguments travel as JSON text: as an object Gemini leaves them empty.
+- `python -m ultron.server.mcp_tools` checks the list; `--refresh` asks the servers again what they can do.
+
+## Pilot mode
+- `src/ultron/server/pilot_mode.py`: "Pilot mode. Open Calculator and add 12 and 30."
+  Hooked in the reply route next to Claude mode, never in `reply_events`: Telegram uses that and must not move the mouse.
+- Off until asked for, off again after 5 quiet minutes. Stops on Esc twice, a moved mouse, or when the listener goes away.
+- Rules that do not depend on the model: no repeats unless asked (`_again`), nothing closed unless asked (`_not_asked`), no command,
+  approval, banking or password windows (`_hands_off`), Enter asks where it would send. `ULTRON_PILOT_MODEL` picks the model.
+
+## Hermes Agent
+- `src/ultron/server/hermes_link.py`: "ask Hermes to ..." starts `hermes acp` from `ULTRON_HERMES_HOME`, working in `ULTRON_HERMES_FOLDER`. Old versions of
+  files are copied to `_before-changes` first. Its own folder, this one, `ULTRON_KEEP_OUT` and key files are refused, also inside
+  commands (`_OFF_LIMITS_CMD`: a refused edit once came back as `echo >>`). Commands and programs get a pop-up.
+- `scripts/connect_hermes.py` sets it up (OmniRoute as its model, every command asks). Safe to run again.
+- Hermes sends requests as escaped JSON and cuts long ones: `_readable()` decodes them and refuses what isn't whole.
+
+## Skills for Claude tasks
+- `scripts/skills_scan.py` checks a folder of cloned skill projects, `scripts/skills_library.py` builds a library from it (`ULTRON_SKILLS_REPOS`, `ULTRON_SKILLS_DIR`):
+  advice only, hooks and `allowed-tools` stripped, flagged skills left out. `skills/find-a-skill` searches the rest.
+
+## Before publishing
+- `python scripts/check_public.py` (also the pre-push hook: `git config core.hooksPath .githooks`). Nothing personal in code, tests, notes or pictures.
+
+## Tests
+`.venv/Scripts/python.exe -m pytest tests/server/test_hermes_link.py tests/server/test_jarvis.py tests/server/test_claude_mode.py tests/server/test_transcript.py
+tests/server/test_remote_control.py tests/server/test_ultron_hedge.py tests/server/test_ultron_reply_events.py tests/test_speech_learn.py tests/server/test_listening.py
+tests/server/test_mcp_tools.py tests/server/test_hands_off.py tests/server/test_pilot_mode.py tests/server/test_claude_stop.py tests/server/test_mute.py tests/test_modes.py
+tests/test_dragon_ears.py tests/test_hearing.py tests/test_launch_and_widget.py`, `python -m ultron.ultron_desktop --check`, and in `frontend/`: `npx vitest run src/lib`.

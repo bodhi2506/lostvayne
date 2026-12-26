@@ -1,0 +1,36 @@
+:root { --ink: #07050c; --bone: #f8e9e2; --ash: #cbb4cf; --gold: #ffc56a; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: grid; grid-template-rows: 1fr auto; overflow: hidden; isolation: isolate; color: var(--bone); background: var(--ink); user-select: none; cursor: default; font: 400 17px/1.5 "Segoe UI", sans-serif; }
+.scene { position: fixed; inset: 0; z-index: -2; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.scene .sky { inset: -3%; width: 106%; height: 106%; animation: drift 46s ease-in-out infinite alternate; }
+.scene .hero { inset: auto; right: 1.5%; bottom: 2.5%; width: auto; height: 84%; transform-origin: 48% 100%; animation: breathe 5.2s ease-in-out infinite; }
+.scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, transparent 24%, rgba(7, 5, 12, .5) 92%); }
+@keyframes drift { from { transform: translateX(-1.4%); } to { transform: translateX(1.4%) scale(1.02); } }
+@keyframes breathe { 50% { transform: scale(1.008, 1.012); } }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+main { display: grid; align-content: center; justify-items: center; min-height: 0; padding: 8px 24px 0; }
+.ring { position: relative; width: min(66vh, 92vw, 640px); aspect-ratio: 1; }
+#dragon { position: absolute; inset: 15%; width: 70%; height: 70%; }
+#seals { position: absolute; top: 0; left: -20%; width: 140%; height: 100%; }  /* room for the names at the sides */
+.words { display: grid; justify-items: center; text-align: center; margin-top: -4px; text-shadow: 0 1px 10px var(--ink), 0 0 3px var(--ink); }
+.words img { width: min(210px, 56vw); height: auto; }
+#step { margin-top: 10px; font: 600 23px/1.25 Bahnschrift, "Segoe UI", sans-serif; text-wrap: balance; max-width: 36ch; }
+#left { min-height: 1.5em; color: var(--ash); font-variant-numeric: tabular-nums; }
+#again { margin-top: 10px; padding: 11px 26px; border: 0; border-radius: 4px; font: inherit; font-weight: 600; color: #1a0320; background: var(--gold); cursor: pointer; }
+#again:hover { background: #ffd796; }
+#again:focus-visible, #sound:focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+footer { min-height: 58px; padding: 0 200px 18px; text-align: center; color: var(--ash); text-shadow: 0 1px 6px var(--ink); }
+#tip { transition: opacity .5s; }
+body.failed #tip { visibility: hidden; }  /* the button needs the room */
+#tip b { color: var(--bone); font-weight: 600; }
+#sound { position: fixed; left: 16px; bottom: 12px; padding: 8px 12px; border: 0; border-radius: 4px; background: rgba(7, 5, 12, .55); color: var(--ash); font: inherit; font-size: 14px; cursor: pointer; }
+#sound:hover { color: var(--bone); }
+#flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, #fffaf0 0, #ffdf9a 22%, rgba(255, 178, 84, .82) 44%, rgba(190, 80, 255, .55) 78%, rgba(60, 14, 110, .5) 100%); }
+body.done #flash { animation: burst 1.15s cubic-bezier(.2, .7, .3, 1) forwards; }
+body.done main { transition: transform .9s .16s cubic-bezier(.5, 0, .8, .4); transform: scale(1.22); }
+@keyframes burst { 0% { opacity: 0; } 9% { opacity: .82; } 24% { opacity: .78; } 100% { opacity: 1; background-color: var(--ink); } }
+@media (max-width: 900px) { .scene .hero { right: -4%; height: 44%; opacity: .75; } footer { padding: 0 20px 56px; } #sound { left: 50%; transform: translateX(-50%); } }
+@media (max-height: 560px) { .ring { width: 58vh; } .words img { display: none; } }
+@media (prefers-reduced-motion: reduce) { .scene img { animation: none !important; } #tip, body.done main { transition: none; transform: none; } body.done #flash { animation: none; } }
