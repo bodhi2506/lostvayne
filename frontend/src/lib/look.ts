@@ -8,9 +8,10 @@ export type Look = {
   letters: boolean;
   words: string; // the big letters behind the dragon, separated by commas; '' = our own
   text: 100 | 112 | 125;
+  pet: boolean; // the little companion on the sword
 };
 
-export const LOOK: Look = { hero: 'mode', world: 'kingdom', night: 'violet', storm: 'full', dragon: 100, letters: true, words: '', text: 100 };
+export const LOOK: Look = { hero: 'mode', world: 'kingdom', night: 'violet', storm: 'full', dragon: 100, letters: true, words: '', text: 100, pet: true };
 export const SIZE = { min: 60, max: 110 };
 const HEROES = ['mode', 'calm', 'battle', 'none'] as const, WORLDS = ['kingdom', 'sky', 'plain'] as const, STORMS = ['full', 'gentle', 'off'] as const, TEXTS = [100, 112, 125] as const;
 
@@ -39,6 +40,7 @@ export function cleanLook(saved: unknown): Look {
     hero: one(HEROES, s.hero, LOOK.hero), world: one(WORLDS, s.world, LOOK.world), storm: one(STORMS, s.storm, LOOK.storm), text: one(TEXTS, s.text, LOOK.text),
     night: one(Object.keys(NIGHTS) as Look['night'][], s.night, LOOK.night),
     dragon: Number.isFinite(size) && size > 0 ? Math.min(SIZE.max, Math.max(SIZE.min, Math.round(size))) : LOOK.dragon,
+    pet: typeof s.pet === 'boolean' ? s.pet : LOOK.pet,
     letters: typeof s.letters === 'boolean' ? s.letters : LOOK.letters, words: typeof s.words === 'string' ? s.words.slice(0, 80) : '',
   };
 }

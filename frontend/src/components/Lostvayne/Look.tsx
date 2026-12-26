@@ -67,6 +67,10 @@ export function LookEditor({ look, change }: { look: Look; change: (l: Look) => 
       </label>
 
       <label className="jv-check">
+        <input type="checkbox" checked={look.pet} onChange={(e) => set({ pet: e.target.checked })} />
+        A small companion that shows the work and likes to play
+      </label>
+      <label className="jv-check">
         <input type="checkbox" checked={look.letters} onChange={(e) => set({ letters: e.target.checked })} />
         Big letters behind the dragon
       </label>

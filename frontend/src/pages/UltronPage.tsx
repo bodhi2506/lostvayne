@@ -7,8 +7,10 @@ import { authHeaders, synthesizeSpeech, transcribeAudio, type TranscriptionResul
 import { Storm } from '../lib/storm';
 import { LookEditor } from '../components/Lostvayne/Look';
 import { MemoryEditor } from '../components/Lostvayne/Memory';
+import { Companion } from '../components/Lostvayne/Companion';
 import { FindCard, FOUND_LABEL, type Found } from '../components/Lostvayne/FindCard';
 import { VoicePicker } from '../components/Lostvayne/Voices';
+import type { Beast, Mood } from '../lib/pet';
 import { forCloud, PRIVATE } from '../lib/privacy';
 import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
 import { type Cut, CutIn, Sketch, Stage } from '../components/Lostvayne/Stage';
@@ -347,6 +349,15 @@ export function UltronPage() {
   }, []);
   const { modes, mode, send: sendMode, news: modeNews } = useModes((m) => blow({ kind: 'mode', key: Date.now(), mode: m }, 0.8, true));
   const look = settings.look, turn = turnOf(look.night, mode?.accent ?? '#ff2a1f');
+  // What the companion acts out: the same things the dragon shows, in its own way
+  const spokeRef = useRef(-Infinity);
+  const petLive = useRef(() => {
+    const o = orbRef.current, p = phaseRef.current, t = performance.now(), level = Math.min(1, levelRef.current);
+    if (p === 'listening' && level > 0.16) spokeRef.current = t;
+    const mood: Mood = linkRef.current === 'off' ? 'sleep' : foundRef.current?.state === 'clarifying' ? 'ask' : t - o.errorAt < 3500 ? 'error' : o.tools > 0 ? 'work'
+      : p === 'thinking' ? 'think' : p === 'speaking' ? 'speak' : t - o.doneAt < 1300 ? 'done' : t - spokeRef.current < 1100 ? 'listen' : 'idle';
+    return { mood, level };
+  });
   const nightRef = useRef(turn);
   nightRef.current = turn;
   const accentRef = useRef('');
@@ -1677,6 +1688,7 @@ export function UltronPage() {
         />
       )}
 
+      {look.pet && <Companion live={petLive} beast={(mode?.beast ?? 'dragon') as Beast} accent={accent} />}
       <form className="jv-bar" onSubmit={sendTyped}>
         <Sword />
         <button type="button" className={`jv-mic ${listening ? 'on' : ''}`} onClick={onCore} aria-label={listening ? 'Stop listening' : 'Start listening'}>

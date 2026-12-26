@@ -337,6 +337,13 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 .lv-found footer button{min-height:44px;padding:0 14px;background:none;border:0;color:var(--bone);font:600 15px var(--display);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 @keyframes lv-rise{from{opacity:0;transform:translate(-50%,16px)}}
 @media (prefers-reduced-motion:reduce){.lv-found{animation:none}}
+.lv-pet{position:relative;width:min(820px,calc(100% - 40px));height:0;margin:0 auto;z-index:4}
+.lv-pet canvas{position:absolute;left:0;bottom:-20px;width:150px;height:150px;touch-action:none;cursor:grab;clip-path:inset(26px 34px 0 34px)}
+.lv-pet canvas:active{cursor:grabbing}
+.lv-pet canvas:focus-visible{outline:2px solid var(--acc);outline-offset:-34px}
+.lv-ember{position:absolute;left:0;top:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;cursor:pointer;visibility:hidden;touch-action:none;background:radial-gradient(circle at 42% 38%,#fff6de 0 12%,#ffc65c 30%,var(--acc) 58%,transparent 72%);filter:drop-shadow(0 0 9px var(--acc))}
+.lv-ember.on{visibility:visible}
+.lv-score{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);font:700 22px var(--display);color:var(--bone);text-shadow:0 1px 6px #000;white-space:nowrap;pointer-events:none}
 @keyframes lv-in-left{from{transform:translateX(-60px);opacity:0}}
 @keyframes lv-hear{50%{transform:scale(.72)}}
 @keyframes lv-dot{50%{transform:rotate(45deg) scale(.45)}}
