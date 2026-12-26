@@ -31,7 +31,7 @@ Inside the code the package is still called `ultron`, as in those projects, so t
 | Project | Licence | What we learned from it |
 |---|---|---|
 | [RealtimeSTT](https://github.com/KoljaB/RealtimeSTT) by Kolja Beigel | Apache-2.0 | At a pause, write down only the newest part of a long sentence and join it on (`join_tail` in `src/ultron/open_ear.py`, our own code) |
-| [Clicky](https://github.com/farzaa/clicky) by Farza, and its closed successor HeyClicky | MIT (Clicky) | Hold a key to talk, a small status at the top edge, a pointer on the screen. Seen in use and read about; the code here is our own |
+| [Clicky](https://github.com/farzaa/clicky) by Farza, and its closed successor HeyClicky | MIT (Clicky) | Hold a key to talk, a small status at the top edge, a pointer on the screen. Seen in use, and parts of its code read; the code here is our own |
 | [KittenTTS](https://github.com/KittenML/KittenTTS) by KittenML | Apache-2.0 | Not included: a small voice for this PC that you can add (`ULTRON_OFFLINE_VOICE`) |
 
 ## Skills for AI agents
