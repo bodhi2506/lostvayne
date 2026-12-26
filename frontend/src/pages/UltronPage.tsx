@@ -69,6 +69,7 @@ type Settings = {
   wakeWord: boolean;
   sensitivity: number; // 1 (noisy room) .. 5 (quiet room)
   pauseMs: number; // silence that ends your sentence
+  panel: boolean; // what is used on this PC, and how Lostvayne runs: folded away until you want it
   findFiles: boolean; // "find the budget file" is answered on this PC, without any model
   bargeIn: boolean; // talking while Lostvayne speaks interrupts it
   orb: 'dragon' | 'neural' | 'classic'; // dragon = the 3D ring, neural = particle cloud (both WebGL), classic = filament web
@@ -90,6 +91,7 @@ const DEFAULTS: Settings = {
   wakeWord: false,
   sensitivity: 3,
   pauseMs: 900,
+  panel: false,
   findFiles: false,
   bargeIn: true,
   orb: 'dragon',
@@ -1526,6 +1528,7 @@ export function UltronPage() {
 
   // ------------------------------------------------------------------- view
   const accent = mode?.accent ?? ACCENTS[settings.accent].c;
+  const panel = settings.panel || Boolean(bounty.active);
   const listening = !!streamRef.current && phase !== 'idle';
   const battle = look.hero === 'battle' || (look.hero === 'mode' && ((mode?.name ?? 'wrath') === 'wrath' || phase === 'thinking'));
   const statusText = {
@@ -1620,7 +1623,10 @@ export function UltronPage() {
           </p>
         </div>
 
-        <aside className="jv-sys" aria-label="This PC and Lostvayne">
+        <aside className={`jv-sys${panel ? '' : ' shut'}`} aria-label="This PC and Lostvayne">
+          <button type="button" className="lv-fold" aria-expanded={panel} onClick={() => update({ panel: !settings.panel })}>This PC<i aria-hidden /></button>
+          {panel && (
+          <>
           <section>
             <h2>Today on this PC</h2>
             {apps.length === 0 && <p className="jv-hint">Your most used apps will appear here.</p>}
@@ -1676,6 +1682,8 @@ export function UltronPage() {
                 ))}
               </ul>
             </section>
+          )}
+          </>
           )}
         </aside>
       </main>
