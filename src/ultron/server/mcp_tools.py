@@ -42,6 +42,7 @@ from typing import Any, Iterator
 from urllib.parse import unquote, urlparse
 
 from ultron.core.paths import get_config_dir
+from ultron.safe_file import read_json, write_json
 
 logger = logging.getLogger(__name__)
 
@@ -357,14 +358,14 @@ def _tools_of(name: str, refresh: bool = False) -> list[dict[str, Any]]:
     spec = servers()[name]
     mark = hashlib.sha256(json.dumps([spec.get("command"), spec.get("args")]).encode()).hexdigest()
     try:
-        memory = json.loads(_memory().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        memory = read_json(_memory()) or {}
+    except OSError:
         memory = {}
     if not refresh and memory.get(name, {}).get("mark") == mark:
         return memory[name]["tools"]
     tools = [{"tool": t.name, "does": t.description, "schema": t.parameters or {}} for t in _client(name).list_tools()]
     memory[name] = {"mark": mark, "tools": tools}
-    _memory().write_text(json.dumps(memory, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json(_memory(), memory)
     return tools
 
 

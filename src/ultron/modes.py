@@ -6,16 +6,13 @@ A mode changes only how Lostvayne looks and talks. What needs a yes is decided e
 
 from __future__ import annotations
 
-import json
-import os
 import re
 import threading
-import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from ultron.core.paths import get_config_dir
+from ultron.safe_file import read_json, write_json
 
 FIRST = "wrath"
 LENGTHS = {
@@ -58,23 +55,9 @@ def _file() -> Path:
     return get_config_dir() / "modes.json"
 
 
-def _patient(do: Callable[[], Any]) -> Any:
-    """Windows refuses to swap a file while another part of Lostvayne reads it, and to read it during the swap."""
-    for _ in range(60):  # a read lasts a fraction of a millisecond; one second is far more than enough
-        try:
-            return do()
-        except PermissionError:
-            time.sleep(0.016)
-    return do()
-
-
 def _load() -> dict[str, Any]:
     """Raises when the file is there but cannot be read, so that a change never replaces what it has not seen."""
-    try:
-        d = json.loads(_patient(lambda: _file().read_text(encoding="utf-8")))
-    except (FileNotFoundError, ValueError):
-        return {}
-    return d if isinstance(d, dict) else {}
+    return read_json(_file()) or {}
 
 
 def _read() -> dict[str, Any]:
@@ -82,12 +65,6 @@ def _read() -> dict[str, Any]:
         return _load()
     except OSError:
         return {}
-
-
-def _write(d: dict[str, Any]) -> None:
-    new = _file().with_name(f"modes.{os.getpid()}.new")
-    new.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
-    _patient(lambda: new.replace(_file()))
 
 
 def _clean(change: dict[str, Any]) -> dict[str, str]:
@@ -147,7 +124,7 @@ def choose(name: str) -> dict[str, Any]:
     if name not in {m["name"] for m in everything()}:
         raise ValueError("There is no such mode.")
     with _lock:
-        _write({**_load(), "current": name})
+        write_json(_file(), {**_load(), "current": name})
     return current()
 
 
@@ -158,11 +135,11 @@ def change(name: str, fields: dict[str, Any] | None) -> None:
             d = _load()
             if fields is None:
                 d.pop("own", None)
-                _write(d)
+                write_json(_file(), d)
                 return
             made = {**(d.get("own") or {}), **_clean(fields), **{k: v for k, v in fields.items() if k == "beast" and v in _BEASTS}}
             made["label"] = _label(fields.get("label", made.get("label")))
-            _write({**d, "own": made})
+            write_json(_file(), {**d, "own": made})
         return
     if name not in MODES:
         raise ValueError("There is no such mode.")
@@ -173,7 +150,7 @@ def change(name: str, fields: dict[str, Any] | None) -> None:
             changes.pop(name, None)
         else:
             changes[name] = {**_clean(changes.get(name) or {}), **_clean({k: v for k, v in fields.items() if k in _CHANGEABLE})}
-        _write({**d, "changes": changes})
+        write_json(_file(), {**d, "changes": changes})
 
 
 def prompt() -> str:

@@ -1,0 +1,9 @@
+name: An idea
+description: Something Lostvayne could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to say to it, and what should it do?
+    validations: { required: true }

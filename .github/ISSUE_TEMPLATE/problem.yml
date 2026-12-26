@@ -1,0 +1,22 @@
+name: Something does not work
+description: Lostvayne did the wrong thing, or nothing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you say or do, and what happened?
+      placeholder: I said "open Calculator". It answered, but nothing opened.
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What should have happened? }
+  - type: input
+    id: windows
+    attributes: { label: Windows version, placeholder: Windows 11 24H2 }
+  - type: textarea
+    id: log
+    attributes:
+      label: The last lines of the log
+      description: "From %USERPROFILE%\\.openultron\\desktop.log. Please read them first and take out names, addresses and keys: this page is public."
+      render: text

@@ -30,6 +30,7 @@ import time
 from pathlib import Path
 
 from ultron.core.paths import get_config_dir
+from ultron.safe_file import read_json, write_json
 from ultron.server.ultron_safety import log_action, redact
 
 logger = logging.getLogger(__name__)
@@ -126,14 +127,14 @@ def _file() -> Path:
 
 def _load() -> dict:
     try:
-        d = json.loads(_file().read_text(encoding="utf-8"))
+        d = read_json(_file()) or {}
         return {"allowed": list(d.get("allowed", [])), "current": d.get("current", "")}
-    except (OSError, ValueError, AttributeError):
+    except (OSError, TypeError):  # when in doubt, no folder is approved
         return {"allowed": [], "current": ""}
 
 
 def _save(d: dict) -> None:
-    _file().write_text(json.dumps(d, indent=1), encoding="utf-8")
+    write_json(_file(), d)
 
 
 def _key(p: Path | str) -> str:
@@ -329,10 +330,13 @@ def _env() -> dict[str, str]:
     }
 
 
+_OURS = Path(__file__).resolve().parents[3] / ".claude"
+
+
 def skills_dir() -> Path | None:
-    """The vetted skills (see scripts/skills_library.py), offered to every task."""
-    d = Path(os.environ.get("ULTRON_SKILLS_DIR") or Path.home() / "claude-skills-library")
-    return d if (d / ".claude-plugin" / "plugin.json").is_file() else None
+    """The skills offered to every task: your own library (see scripts/skills_library.py), or the ones that come with Lostvayne."""
+    own = Path(os.environ.get("ULTRON_SKILLS_DIR") or Path.home() / "claude-skills-library")
+    return next((d for d in (own, _OURS) if (d / ".claude-plugin" / "plugin.json").is_file()), None)
 
 
 _catalogue: tuple[float, frozenset[str]] = (0.0, frozenset())

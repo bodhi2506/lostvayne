@@ -1,6 +1,8 @@
 # Made-up examples, each looked at by hand. path: kind
+.claude/skills/ui-ux-pro-max/data/stacks/avalonia.csv: private folder
 frontend/src/types/connectors.ts: mail address
 src/ultron/connectors/imessage.py: mail address
+src/ultron/server/ultron_brain.py: mail address
 tests/analytics/test_redaction.py: AWS key
 tests/analytics/test_redaction.py: Slack token
 tests/connectors/test_imap.py: mail address
@@ -19,4 +21,3 @@ tests/security/test_scanner.py: private key
 tests/security/test_taint.py: GitHub token
 tests/security/test_taint.py: private key
 tests/server/test_webhook_routes.py: mail address
-src/ultron/server/ultron_brain.py: mail address

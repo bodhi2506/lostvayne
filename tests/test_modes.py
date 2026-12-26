@@ -119,7 +119,7 @@ def test_a_change_while_the_widget_reads_is_not_lost(tmp_path):
 def test_a_file_that_cannot_be_read_is_not_overwritten(tmp_path, monkeypatch):
     modes.change("own", {"label": "Captain"})
     before = (tmp_path / "modes.json").read_text(encoding="utf-8")
-    monkeypatch.setattr(modes.time, "sleep", lambda s: None)
+    monkeypatch.setattr("ultron.safe_file.time.sleep", lambda s: None)
     real = modes.Path.read_text
     monkeypatch.setattr(modes.Path, "read_text", lambda *a, **k: (_ for _ in ()).throw(PermissionError("busy")))
     with pytest.raises(PermissionError):

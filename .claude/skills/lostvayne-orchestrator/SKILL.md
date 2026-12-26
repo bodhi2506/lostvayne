@@ -6,19 +6,22 @@ description: Pick and order the right skills for any work on Lostvayne (voice, p
 # Which skill, and when
 
 Lostvayne is one product with very different parts. This guide chooses the skills; `CLAUDE.md` explains the code. A skill is advice.
-What the user says and the rules below win.
+What the user says and the rules below win. Every skill named here is in this folder.
 
 ## 1. Name the job, then load only what its row needs
 
 | Job | First | While building | Before it is done |
 |---|---|---|---|
-| Page, launch screen, widget look | `ui-ux-pro-max` (one search on the exact problem), `frontend-design` | `docs/design-notes.md` for colours and motion | screenshot at 1240x700 and 1536x864, `accessibility-engineering` |
-| Page behaviour, React | `frontend-ui-engineering` | `test-driven-development` | ECC `typescript-reviewer`, `webapp-testing` |
-| Hearing, wake word, conversation | `debugging-and-error-recovery` | a recording or a simulated room before any change | ECC `python-reviewer`, `silent-failure-hunter` |
-| Anything that acts on the PC, runs commands, or talks to MCP | `security-and-hardening` | ECC `agent-security-hardening`, `mcp-dependency-review` | ECC `security-reviewer` |
+| Page, launch screen, widget look | `ui-ux-pro-max` (one search on the exact problem), `frontend-design` | docs/design-notes.md for colours and motion | screenshot at 1240x700 and 1536x864, `accessibility-engineering` |
+| Page behaviour, React | `frontend-ui-engineering` | `test-driven-development` | `webapp-testing` |
+| The app window, Rust | `tauri-v2` (for the exact problem) | keep `app/` small: the page does the work | start the real window |
+| Hearing, wake word, conversation | `systematic-debugging` | a recording or a simulated room before any change | `latency-critical-systems` |
+| Settings and files that several parts read | `error-handling` | `ultron.safe_file`, never a plain write | `python-testing` |
+| Anything that acts on the PC, runs commands, or talks to MCP | `security-and-hardening` | `agent-security-hardening`, `mcp-dependency-review` | a test for what must be refused |
 | It is slow | `performance-optimization` | measure first, one change at a time | the same measurement again |
-| A job no row covers | `find-a-skill` (searches the catalogue) | | `code-review-and-quality` |
-| Publishing | `humanizer` for texts | `python scripts/check_public.py` | ask the user before anything becomes public |
+| Another Windows program is involved | `windows-desktop-e2e` | never type into command or password windows | a real run |
+| A job no row covers | `find-skills` (ask before installing anything) | | `code-review-and-quality` |
+| Publishing | `production-audit`, `humanizer` for texts | `github-actions-hardening` for workflows, scripts/check_public.py | ask the user before anything becomes public |
 
 At most three skills at a time. If two disagree, the one further left in the row decides.
 

@@ -26,6 +26,24 @@ Inside the code the package is still called `ultron`, as in those projects, so t
 | Search in a visible Chrome, GitHub search and downloads | `src/ultron/server/{live_search,github_download}.py` |
 | Launch music | `scripts/make_launch_sound.py` |
 
+## Skills for AI agents
+
+`.claude/skills` holds unchanged copies from these projects. [The list](.claude/skills/README.md) says which skill comes from where,
+`skills-lock.json` has the exact version, and `.claude/licenses` the licences.
+
+| Project | Licence | Skills |
+|---|---|---|
+| [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | 7: error handling, Python tests, short waiting times, safe agents, MCP review, Windows programs, release audit |
+| [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | MIT | 6: page building, accessibility, tests first, speed, security, review |
+| [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 | 3: design, page tests, making skills |
+| [obra/superpowers](https://github.com/obra/superpowers) | MIT | 1: systematic debugging |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | 1: rules for interfaces |
+| [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT | 1: finding skills |
+| [github/awesome-copilot](https://github.com/github/awesome-copilot) | MIT | 1: safe GitHub workflows |
+| [nodnarbnitram/claude-code-extensions](https://github.com/nodnarbnitram/claude-code-extensions) | MIT | 1: Tauri |
+| [blader/humanizer](https://github.com/blader/humanizer) | MIT | 1: texts |
+| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT | 1: small changes |
+
 ## Programs and models it works with
 
 They are installed separately and are not part of this repository.

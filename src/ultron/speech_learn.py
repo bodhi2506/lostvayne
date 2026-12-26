@@ -12,13 +12,13 @@ the speech recognizer, so each correction makes the next sentence easier to hear
 from __future__ import annotations
 
 import difflib
-import json
 import os
 import re
 import time
 from pathlib import Path
 
 from ultron.core.paths import get_config_dir
+from ultron.safe_file import read_json, write_json
 
 MAX = 300
 _I_SAID = re.compile(
@@ -103,18 +103,22 @@ class Learner:
             at = 0.0
         if at == self._seen:
             return
-        self._seen = at
         try:
-            d = json.loads(self.path.read_text(encoding="utf-8"))
-            self.fixes = {str(k): str(v) for k, v in d.get("fixes", {}).items()}
-            self.words = [str(w) for w in d.get("words", [])]
-        except (OSError, ValueError, KeyError, AttributeError):
-            self.fixes = {}
+            d = read_json(self.path)
+        except OSError:
+            return  # not now; what is known stays, and the next sentence looks again
+        self._seen = at
+        if d is None:
+            if not at:  # the file was removed: start again
+                self.fixes, self.words = {}, []
+            return
+        try:
+            self.fixes, self.words = {str(k): str(v) for k, v in d.get("fixes", {}).items()}, [str(w) for w in d.get("words", [])]
+        except (TypeError, AttributeError):
+            pass  # somebody changed it by hand: keep what is known
 
     def _save(self) -> None:
-        self.path.write_text(
-            json.dumps({"fixes": self.fixes, "words": self.words}, indent=1, ensure_ascii=False), encoding="utf-8"
-        )
+        write_json(self.path, {"fixes": self.fixes, "words": self.words})
         self._seen = self.path.stat().st_mtime
 
     def _add(self, heard: str, right: str) -> bool:

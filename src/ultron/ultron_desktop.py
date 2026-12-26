@@ -21,7 +21,6 @@ from __future__ import annotations
 import collections
 import difflib
 import ctypes
-import json
 import logging
 import os
 import queue
@@ -42,6 +41,7 @@ import numpy as np
 from ultron.core.paths import get_config_dir, keys_file
 from ultron.parakeet import load as load_parakeet
 from ultron.parakeet import transcribe as parakeet_transcribe
+from ultron.safe_file import read_json, write_json
 from ultron import turn
 from ultron.speech_learn import Learner, call_me
 
@@ -140,7 +140,7 @@ _VIRTUAL = re.compile(
 
 def load_settings() -> dict:
     try:
-        s = {**_DEFAULTS, **json.loads(SETTINGS.read_text(encoding="utf-8"))}
+        s = {**_DEFAULTS, **(read_json(SETTINGS) or {})}
         if s["voice"] == "en-GB-RyanNeural":  # the old Lostvayne voice -> Lostvayne's
             s["voice"] = ""
         return s
@@ -149,7 +149,7 @@ def load_settings() -> dict:
 
 
 def save_settings(s: dict) -> None:
-    SETTINGS.write_text(json.dumps(s, indent=1), encoding="utf-8")
+    write_json(SETTINGS, s)
 
 
 def load_env() -> None:

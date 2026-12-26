@@ -18,7 +18,7 @@
 [![Built on OpenJarvis](https://img.shields.io/badge/built%20on-OpenJarvis-8a35e8)](https://github.com/open-jarvis/OpenJarvis)
 [![Built on Open Ultron](https://img.shields.io/badge/built%20on-Open%20Ultron-ff2a1f)](https://github.com/codeWithNitish01/OpenUltron)
 
-[What it does](#what-it-does) &nbsp;&nbsp; [Make it yours](#make-it-yours) &nbsp;&nbsp; [Install](#install) &nbsp;&nbsp; [Talking to it](#talking-to-it) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Credits](#credits)
+[What it does](#what-it-does) &nbsp;&nbsp; [Make it yours](#make-it-yours) &nbsp;&nbsp; [Install](#install) &nbsp;&nbsp; [Talking to it](#talking-to-it) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Skills](#skills-included) &nbsp;&nbsp; [Credits](#credits)
 
 </div>
 
@@ -103,7 +103,7 @@ Say "Pride mode", or click a seal at the top of the window. In the settings you 
 
 ## Install
 
-You need Windows 10 or 11, [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 22.22 or newer and a microphone.
+You need Windows 10 or 11, [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 22 or 24 (the newest of either) and a microphone.
 
 **1. Get it**
 
@@ -183,19 +183,37 @@ The limits are written in code: see [SECURITY.md](SECURITY.md).
 | `src/ultron/` | the assistant: hearing, voice, brain, tools, and the OpenJarvis framework underneath |
 | `scripts/` | makes the art, the music, the widget and the films on this page, and checks what is published |
 | `docs/` | [design notes](docs/design-notes.md): the research behind the look |
-| `.claude/skills/` | a guide that picks the right skills when Claude Code works on this project |
+| [`.claude/skills/`](.claude/skills/README.md) | 24 skills for AI agents, ready to use |
 | `env/` | your keys. Not in this repository, and never will be |
+
+## Skills included
+
+You do not have to collect anything. [`.claude/skills`](.claude/skills/README.md) holds 24 skills: texts that tell an AI agent how to do one kind of work well.
+Claude Code finds them by itself when you open this repository, and the tasks you give to Claude by voice use them too.
+
+| For | Skills |
+|---|---|
+| Choosing | `lostvayne-orchestrator` picks the right one, `find-skills` looks for more, `skill-creator` makes new ones |
+| Look and feel | `ui-ux-pro-max`, `frontend-design`, `frontend-ui-engineering`, `accessibility-engineering`, `humanizer` |
+| Code | `ponytail`, `systematic-debugging`, `test-driven-development`, `python-testing`, `error-handling`, `code-review-and-quality`, `tauri-v2` |
+| Speed | `performance-optimization`, `latency-critical-systems` |
+| Checks | `webapp-testing`, `windows-desktop-e2e`, `production-audit` |
+| Safety | `security-and-hardening`, `agent-security-hardening`, `mcp-dependency-review`, `github-actions-hardening` |
+
+Each one is an unchanged copy with its source and licence. They are advice only: they cannot run anything by themselves, and what needs your yes still needs it.
+
+<img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## Working on it
 
 ```powershell
 uv sync --extra server --extra desktop --extra voice --extra browser --extra speech --extra ultron-desktop --extra dev
-uv run pytest tests/test_dragon_ears.py tests/test_hearing.py tests/test_launch_and_widget.py tests/server/test_mute.py -q
+uv run python scripts/run_tests.py
 cd frontend; npx vitest run
 git config core.hooksPath .githooks      # looks for secrets before every push
 ```
 
-`CLAUDE.md` tells people and coding agents how the parts fit together.
+[CONTRIBUTING.md](CONTRIBUTING.md) is the short guide, `CLAUDE.md` tells people and coding agents how the parts fit together.
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 

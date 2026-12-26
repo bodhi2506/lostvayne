@@ -33,6 +33,10 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - A mode adds its colour, and its manner and length to the system prompt. It never touches approvals. Only colour, length and manner can be changed, and they are checked (`_clean`).
 - The page asks `/v1/ultron/events` every two seconds and follows a mode chosen elsewhere. The widget dyes its filmed red frames (`Film.wear`).
 
+## Files that several programs read
+- The page's server, the tray app and the widget read and write the same small files. Always `ultron.safe_file` (`read_json`, `write_json`): whole files only, patient with
+  Windows, and "cannot read it now" is an error, never "empty". With a plain write, learned words could be lost.
+
 ## Look
 - `docs/design-notes.md`: research, colours, motion, the Warden. Read it before changing the look.
 - `frontend/src/lib/dragonOrb.ts` (WebGL2 dragon), `storm.ts` (lightning and `burst`), `seals.ts`, `launchPage.ts`; page parts in `frontend/src/components/Lostvayne`.
@@ -75,15 +79,14 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - `scripts/connect_hermes.py` sets it up (OmniRoute as its model, every command asks). Safe to run again.
 - Hermes sends requests as escaped JSON and cuts long ones: `_readable()` decodes them and refuses what isn't whole.
 
-## Skills for Claude tasks
-- `scripts/skills_scan.py` checks a folder of cloned skill projects, `scripts/skills_library.py` builds a library from it (`ULTRON_SKILLS_REPOS`, `ULTRON_SKILLS_DIR`):
-  advice only, hooks and `allowed-tools` stripped, flagged skills left out. `skills/find-a-skill` searches the rest.
+## Skills
+- `.claude/skills` comes with the repository (list, sources and rules in its README). `.claude` is also a Claude Code plugin folder: `claude_mode.skills_dir()` gives it to
+  every task when there is no library in `ULTRON_SKILLS_DIR`. Add one with `npx skills add <owner/repo> --skill <name> --agent claude-code --copy`, read it, put its
+  licence in `.claude/licenses`, list it in the README, run `tests/test_skills_folder.py`. Refused: `allowed-tools`, hooks, commands that run while loading.
+- A bigger library of your own: `scripts/skills_scan.py` checks a folder of cloned skill projects, `scripts/skills_library.py` builds it.
 
 ## Before publishing
 - `python scripts/check_public.py` (also the pre-push hook: `git config core.hooksPath .githooks`). Nothing personal in code, tests, notes or pictures.
 
 ## Tests
-`.venv/Scripts/python.exe -m pytest tests/server/test_hermes_link.py tests/server/test_jarvis.py tests/server/test_claude_mode.py tests/server/test_transcript.py
-tests/server/test_remote_control.py tests/server/test_ultron_hedge.py tests/server/test_ultron_reply_events.py tests/test_speech_learn.py tests/server/test_listening.py
-tests/server/test_mcp_tools.py tests/server/test_hands_off.py tests/server/test_pilot_mode.py tests/server/test_claude_stop.py tests/server/test_mute.py tests/test_modes.py
-tests/test_dragon_ears.py tests/test_hearing.py tests/test_launch_and_widget.py`, `python -m ultron.ultron_desktop --check`, and in `frontend/`: `npx vitest run src/lib`.
+`python scripts/run_tests.py` (the assistant, about two minutes; GitHub runs it on Windows), `python -m ultron.ultron_desktop --check`, and in `frontend/`: `npx vitest run src/lib`.
