@@ -403,14 +403,14 @@ class DragonWidget:
         self.menu.add_cascade(label="Mode", menu=self.kinds)
         self.menu.add_checkbutton(label="Show the name", variable=self.show_name, command=self._name)
         self.show_pill = tk.BooleanVar(value=app.s.get("pill", True))
-        self.menu.add_checkbutton(label="Show the status at the top", variable=self.show_pill, command=self._pill)
+        self.menu.add_checkbutton(label="Show the live notch at the top", variable=self.show_pill, command=self._pill)
         self.can_circle = tk.BooleanVar(value=app.s.get("circle", False))
         self.menu.add_checkbutton(label="Circle to ask (a demo: hold Ctrl+Alt+Space and circle a button)", variable=self.can_circle, command=self._pill)
         self.menu.add_separator()
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
-        from ultron.pill import Pill
+        from ultron.notch import Notch
 
-        self.pill = Pill(app, self.root, self.scale)
+        self.notch = Notch(app, self.root, self.scale, open_hud)
         from ultron.marks import Marks
 
         self.marks = Marks(app, self.root)
@@ -552,7 +552,7 @@ class DragonWidget:
         except Exception:
             log.exception("Showing the dragon failed")
         try:
-            self.pill.step()
+            self.notch.step()
             self.marks.step()
         except Exception:
             log.exception("Showing the status failed")
@@ -575,7 +575,7 @@ class DragonWidget:
         if mode := getattr(self.app, "mode", None):
             self.film.wear(mode["accent"])
         launch = getattr(self.app, "launch", None)
-        starting = launch is not None and not launch.over
+        starting = launch is not None and not (launch.ready or launch.over)  # as the window: finished at the same moment
         state = "starting" if starting else self.app.state or "starting"
         if self.born < self.film.length("birth"):  # its lights catch fire one by one
             now, self.born, self.state = self.film.frame("birth", self.born, self.size), self.born + 1, "birth"
@@ -597,7 +597,7 @@ class DragonWidget:
         picture = now
         if starting and self.seals:
             if self.tick % 3 == 0 or self.crown is None or self.crown.shape[0] != self.size:
-                self.crown = self.seals.draw(self.size, launch.progress, self.tick)  # not every frame: the start needs the processor
+                self.crown = self.seals.draw(self.size, launch.window, self.tick)  # not every frame: the start needs the processor
             picture = _over(self.crown, picture)
         elif self.seals:
             self.opened = self.opened or self.tick

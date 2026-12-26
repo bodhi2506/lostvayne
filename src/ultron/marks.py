@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 
 from ultron.circle import Answer, Box
-from ultron.pill import THROUGH, _colour
+from ultron.notch import THROUGH, _colour
 
 
 def screen_of(x: int, y: int) -> tuple[Box, float]:

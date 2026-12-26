@@ -4,7 +4,7 @@
 
 The evening:
 
-- **A companion on the sword** that acts out the work, and a game with an ember. One for each of the seven modes.
+- **A burning mask above the sword** that acts out the work, with a weapon of its own for each of the seven sins, and a game of Full Counter.
 - **Memory you can open**: folders with text files, a search built from them, and a tab in the settings.
 - **Private stays private.** What it says about your screen no longer goes to the online voice or along with the next question.
 - **Voices**: fourteen to choose from, with a button to listen first. "This PC" works without the internet, and sounds natural with the small Kitten voice.

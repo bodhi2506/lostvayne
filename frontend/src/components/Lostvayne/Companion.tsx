@@ -1,8 +1,8 @@
-/** The companion on the sword: it acts out what Lostvayne does, and it can be poked, thrown and played with. */
+/** The spirit above the sword: it acts out what Lostvayne does, and it plays Full Counter: strike the ember back before it falls. */
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { draw, fps, hop, newPet, step, type Beast, type Mood } from '../../lib/pet';
 
-const BOX = 150, SCALE = 0.82, BALL = 44, BEST = 'lostvayne.ember';
+const BOX = 120, SCALE = 0.6, BALL = 44, BEST = 'lostvayne.ember';
 type Live = { mood: Mood; level: number };
 
 export function Companion({ live, beast, accent }: { live: RefObject<() => Live>; beast: Beast; accent: string }) {
@@ -37,14 +37,14 @@ export function Companion({ live, beast, accent }: { live: RefObject<() => Live>
           e.on = false;
           const best = Number(localStorage.getItem(BEST)) || 0;
           if (e.hits > best) localStorage.setItem(BEST, String(e.hits));
-          setGame({ on: false, hits: e.hits, end: e.hits > best && e.hits > 1 ? `${e.hits} in a row, your best` : `${e.hits} in a row. Best: ${Math.max(best, e.hits)}` });
+          setGame({ on: false, hits: e.hits, end: e.hits > best && e.hits > 1 ? `${e.hits} × Full Counter, your best` : `${e.hits} × Full Counter. Best: ${Math.max(best, e.hits)}` });
         }
         ball.current!.style.transform = `translate(${e.x - BALL / 2}px, ${e.y - BALL}px) rotate(${e.x * 1.4}deg)`;
       }
       c.setTransform(k, 0, 0, k, 0, 0);
       c.clearRect(0, 0, BOX, BOX);
       c.translate(BOX / 2, BOX - 8);
-      if (p.y < 0 && !p.held) { c.globalAlpha = Math.max(0, 0.3 + p.y / 500); c.beginPath(); c.ellipse(0, 4, 20, 3, 0, 0, 7); c.fillStyle = '#000'; c.fill(); c.globalAlpha = 1; }
+      if (p.y < 0 && !p.held) { c.globalAlpha = Math.max(0, 0.3 + p.y / 500); c.beginPath(); c.ellipse(0, 4, 13, 2, 0, 0, 7); c.fillStyle = '#000'; c.fill(); c.globalAlpha = 1; }
       c.scale(SCALE, SCALE);
       draw(c, p, look.current.beast, look.current.accent, w);
       el.style.transform = `translate(${p.x - BOX / 2}px, ${p.y}px)`;
@@ -76,7 +76,7 @@ export function Companion({ live, beast, accent }: { live: RefObject<() => Live>
         ref={canvas}
         role="button"
         tabIndex={0}
-        aria-label="Your companion. Press it to play: keep the ember in the air."
+        aria-label="The spirit of your sin. Press it to play Full Counter: strike the ember back before it falls."
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (ember.current.on) kick(0); else poke(); } }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -103,7 +103,7 @@ export function Companion({ live, beast, accent }: { live: RefObject<() => Live>
         }}
         onPointerCancel={() => { drag.current.id = -1; pet.current.held = false; }}
       />
-      <button ref={ball} type="button" className={`lv-ember${game.on ? ' on' : ''}`} tabIndex={-1} aria-hidden={!game.on} aria-label="Keep the ember in the air"
+      <button ref={ball} type="button" className={`lv-ember${game.on ? ' on' : ''}`} tabIndex={-1} aria-hidden={!game.on} aria-label="Strike the ember back"
         onPointerDown={(e) => { const b = e.currentTarget.getBoundingClientRect(); kick(b.left + b.width / 2 - e.clientX); }} />
       {(game.on || game.end) && <output className="lv-score">{game.on ? game.hits : game.end}</output>}
     </div>

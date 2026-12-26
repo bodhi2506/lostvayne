@@ -403,6 +403,7 @@ class Mouth:
         self.making = False  # turning a sentence into sound: between two sentences it is not silent
         self.last_spoke = 0.0
         self.voiced = ""  # the part of it that was really heard in the room
+        self.now = ""  # the sentence of this moment, for the notch
         self.recent = ""  # what Lostvayne just said, to tell its echo from the user
         self._sapi = None
         self._cache: dict[tuple[str, str, str], object] = {}
@@ -524,6 +525,7 @@ class Mouth:
             try:
                 if gen == self.gen:
                     self.voiced = f"{self.voiced} {text}"[-800:]
+                    self.now = text
                     if audio is not None:
                         sd.play(*audio)
                         sd.wait()
@@ -584,6 +586,7 @@ class Brain:
         return self.asking > 0
 
     asked = ""  # the question being answered
+    last = ""  # the last answer
 
     def _ask(self, text: str) -> str:
         self.asked = text
@@ -636,6 +639,7 @@ class Brain:
         timer.cancel()
         if gen == self.mouth.gen:
             self.mouth.say(_persona(pending))
+        self.last = _persona(full.strip())  # for the notch
         # History goes back to the cloud, so it keeps "my creator" (no name).
         self.history.append({"role": "assistant", "content": full.strip()})
         return full
@@ -857,6 +861,8 @@ class Ears:
         wake, stt = self._models()
         log.info("Ears ready")
         self.app.launch.finish("voice")
+        # Only now it can hear you. Before, it said so half a minute too early, under the launch music.
+        self.app.mouth.say("Lostvayne online." if self.app.s["listening"] else "Lostvayne online. Your microphone is muted.")
         while True:
             self.restart.clear()
             while not self.app.s["listening"]:  # muted: the microphone stays closed, Windows shows it unused
@@ -1155,7 +1161,7 @@ def open_hud() -> None:
     """Open Lostvayne's own window; without the app, Edge shows the page in a window without tabs."""
     own = ROOT / "Lostvayne.exe"
     if own.is_file():  # it shows the launch, or comes to the front when it is open already
-        subprocess.Popen([str(own)], cwd=ROOT)  # nosemgrep
+        subprocess.Popen([str(own), "--open"], cwd=ROOT)  # nosemgrep
         return
 
     def go():
@@ -1597,6 +1603,10 @@ class UltronApp:
         held = ctypes.windll.user32.GetAsyncKeyState
         return bool(self.hot) and all(held(k) & 0x8000 for k in (0x11, 0x12, self.hot))
 
+    @property
+    def said(self) -> str:
+        return self.brain.last
+
     def asked(self) -> bool:
         """Lostvayne has asked something and waits for a yes or a no."""
         return self.conversing and not self.mouth.speaking and time.time() - self.mouth.last_spoke < 12 and self.ears._awaited()
@@ -1684,10 +1694,11 @@ class UltronApp:
     def _boot(self) -> None:
         self.set_state("starting")
         ensure_services(self.launch)
+        if not self.s["listening"]:
+            self.set_state("paused")  # the window says "Muted" now, and so does the widget
         threading.Thread(target=self._events, daemon=True, name="ultron-events").start()
         threading.Thread(target=self.ears.run, daemon=True, name="ultron-ears").start()
         threading.Thread(target=self._hotkey, daemon=True, name="ultron-hotkey").start()
-        self.mouth.say("Lostvayne online.")
 
     def run(self) -> None:
         import pystray

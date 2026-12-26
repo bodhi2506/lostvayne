@@ -41,8 +41,8 @@ requestAnimationFrame(draw);
 const sky = new Storm($('sky'), () => { const b = canvas.getBoundingClientRect(); return [b.x + b.width * (0.2 + 0.6 * Math.random()), b.y + b.height * 0.1]; }, 5);
 
 // The music: a build-up of INTRO seconds, then a part that repeats without a gap until the window opens
-const INTRO = 8, LOOP = 32, START = 0.75;
-let wanted = localStorage.getItem('launch-sound') !== 'off', music = null, gone = false;
+const INTRO = 8, LOOP = 32, START = 0.75, SPOKEN_MS = 3300; // by then "Launching Lostvayne" has been said
+let wanted = localStorage.getItem('launch-sound') !== 'off', music = null, gone = false, playedAt = 0, mute = false, skipped = false;
 const label = () => { $('sound').textContent = `Launch music: ${wanted ? 'on' : 'off'}`; $('sound').setAttribute('aria-pressed', wanted); };
 label();
 async function play() {
@@ -56,9 +56,10 @@ async function play() {
     Object.assign(source, { buffer: song, loop: true, loopStart: INTRO, loopEnd: INTRO + LOOP });
     source.connect(gain);
     source.start();
+    playedAt = performance.now();
     music = { ctx, gain, hit };
     setTimeout(() => { if (music && !leaving) sky.strike(1.4); }, INTRO * 1000);
-  } catch { /* no sound device: the picture is enough */ }
+  } catch { mute = true; /* no sound device: the picture is enough */ }
 }
 function silence(seconds, withHit) {
   if (!music) return;
@@ -76,6 +77,10 @@ $('sound').onclick = () => {
   if (wanted) play(); else silence(0.2);
 };
 if (wanted) play();
+/** Lostvayne may be running already, and then it is ready before the first word: the voice is let finish. A click or a key skips it. */
+const spoken = () => !wanted || mute || skipped || (playedAt ? performance.now() - playedAt > SPOKEN_MS : performance.now() - begun > 6000);
+addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) skipped = true; });
+addEventListener('keydown', () => { skipped = true; });
 
 let tip = 0;
 function nextTip() {
@@ -106,6 +111,12 @@ async function look() {
   if (leaving) return;
   let s = {};
   try { s = await invoke('status'); } catch { /* asked again in a moment */ }
+  if (s.ready && !spoken()) {
+    goal = 0.97;
+    $('step').textContent = 'Drawing the sword';
+    $('left').textContent = 'Click to skip';
+    return;
+  }
   if (s.ready) {
     leaving = true;
     $('step').textContent = 'Ready';

@@ -103,7 +103,9 @@ fn main() {
                 let _ = fs::remove_file(launch_file()); // left over from last time
                 let _ = start(); // the launch page tells when nothing comes of it
             }
-            let first = running.map_or_else(|| WebviewUrl::App("index.html".into()), WebviewUrl::External);
+            // From the widget or the tray it opens at once. The shortcut always gets the launch, also when it is running already.
+            let direct = std::env::args().any(|a| a == "--open");
+            let first = running.filter(|_| direct).map_or_else(|| WebviewUrl::App("index.html".into()), WebviewUrl::External);
             WebviewWindowBuilder::new(app, "main", first)
                 .title("Lostvayne")
                 .inner_size(1240.0, 800.0)

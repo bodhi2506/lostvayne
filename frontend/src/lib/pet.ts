@@ -1,7 +1,10 @@
 /**
- * The little companion that sits on the sword and acts out what Lostvayne is doing. Original, drawn from curves.
- * step() moves it, draw() paints it: 100 units are its height, the origin is between its feet.
+ * The small spirit above the sword that acts out what Lostvayne is doing: the beast of the sin that is on, a mask of black
+ * lacquer in black flame, with its weapon. Original, carved from the shapes of our seals (sins.json).
+ * step() moves it, draw() paints it: about 100 units high, the origin is on the sword below it.
  */
+import sins from '../../../src/ultron/orb_frames/sins.json';
+
 export type Mood = 'idle' | 'sleep' | 'listen' | 'think' | 'work' | 'speak' | 'done' | 'error' | 'ask';
 export type Beast = 'dragon' | 'serpent' | 'fox' | 'grizzly' | 'goat' | 'boar' | 'lion';
 
@@ -91,102 +94,163 @@ const mix = (a: string, b: string, k: number): string => {
   return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(',')})`;
 };
 
+type Face = { shape: number[][]; eyes: number[][][]; marks: number[][][] };
+/** Which holes of a seal are its eyes; the others are nose and scars. */
+const EYES: Partial<Record<Beast, [number, number]>> = { serpent: [2, 3], lion: [2, 3] };
+const FACES = Object.fromEntries((sins as { beast: string; shape: number[][]; holes: number[][][] }[]).map((f) => {
+  const e = EYES[f.beast as Beast] ?? [0, 1];
+  return [f.beast, { shape: f.shape, eyes: e.map((n) => f.holes[n]), marks: f.holes.filter((_, n) => !e.includes(n)) }];
+})) as Record<Beast, Face>;
+const MASK = 0.56, BONE = '#f6ece0', HOT = '#fff4dc';
+
+/** The weapon of each sin, our own drawing of each: a short sword, a war hammer, a four-part staff, a spear, a bow of light, an orb, an axe. */
+function weapon(c: CanvasRenderingContext2D, beast: Beast, accent: string, t: number, lit: number): void {
+  const path = (pts: number[], fill?: string, line?: string, width = 2, close = true) => {
+    c.beginPath();
+    for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    if (close) c.closePath();
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (line) { c.strokeStyle = line; c.lineWidth = width; c.stroke(); }
+  };
+  const steel = mix('#8f8794', accent, 0.18), dark = '#1a1118', edge = lit > 0.5 ? HOT : BONE;
+  if (beast === 'dragon') {
+    path([-5, 14, -6, -34, -2, -58, 6, -46, 5, 14], steel, dark, 1.5);
+    path([1, 12, 1, -48, 6, -45, 5, 12], edge);
+    path([-14, 12, 14, 12, 11, 18, -11, 18], accent, dark, 1.5);
+    path([-3.5, 18, 3.5, 18, 3, 44, -3, 44], dark, accent, 1.5);
+    for (let y = 23; y < 43; y += 6) path([-3, y, 3, y + 4], undefined, accent, 1.6, false);
+  } else if (beast === 'serpent') {
+    path([-3, -30, 3, -30, 3, 48, -3, 48], dark, accent, 1.5);
+    path([-24, -52, 24, -52, 28, -44, 28, -30, 24, -24, -24, -24, -28, -30, -28, -44], steel, dark, 1.5);
+    path([-24, -52, 24, -52, 28, -44, -28, -44], edge);
+    path([-8, -48, 8, -48, 8, -28, -8, -28], accent, dark, 1.5);
+  } else if (beast === 'fox') {
+    const sway = Math.sin(t * 2.2) * 5;
+    const joints = [-34, -40 + sway, -16, -52, 4, -26, 22, -46 - sway, 34, -10];
+    for (let i = 0; i < 8; i += 2) {
+      const [x0, y0, x1, y1] = joints.slice(i, i + 4), dx = x1 - x0, dy = y1 - y0;
+      path([x0 + dx * 0.1, y0 + dy * 0.1, x0 + dx * 0.9, y0 + dy * 0.9], undefined, dark, 8.5, false);
+      path([x0 + dx * 0.12, y0 + dy * 0.12, x0 + dx * 0.88, y0 + dy * 0.88], undefined, i % 4 ? accent : edge, 5, false);
+    }
+    path(joints, undefined, steel, 1.6, false);
+  } else if (beast === 'grizzly') {
+    path([-2.4, -32, 2.4, -32, 2.4, 50, -2.4, 50], mix('#5b4a3a', accent, 0.25), dark, 1.4);
+    path([0, -66, 9, -44, 4, -30, -4, -30, -9, -44], steel, dark, 1.5);
+    path([0, -64, 8, -44, 3, -31, 0, -31], edge);
+    path([3, -28, 20 + Math.sin(t * 3) * 4, -22, 5, -18], accent);
+  } else if (beast === 'goat') {
+    c.beginPath(); c.arc(14, -6, 50, Math.PI * 0.72, Math.PI * 1.28); c.lineWidth = 6; c.strokeStyle = accent; c.stroke(); c.lineWidth = 2; c.strokeStyle = HOT; c.stroke();
+    const [x, y0, y1] = [14 + Math.cos(Math.PI * 0.72) * 50, -6 + Math.sin(Math.PI * 0.72) * 50, -6 + Math.sin(Math.PI * 1.28) * 50], pull = lit * 20;
+    path([x, y0, x + pull, -6, x, y1], undefined, HOT, 1.4, false);
+    path([x + pull, -6, -58 + pull, -6], undefined, HOT, 2.4, false);
+    path([-58 + pull, -12, -70 + pull, -6, -58 + pull, 0], accent);
+  } else if (beast === 'boar') {
+    const y = -50 + Math.sin(t * 2.4) * 4, g = c.createRadialGradient(28, y - 5, 1, 32, y, 15);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, accent); g.addColorStop(1, '#150a1e');
+    c.beginPath(); c.arc(32, y, 14, 0, Math.PI * 2); c.fillStyle = g; c.fill(); c.lineWidth = 1.6; c.strokeStyle = BONE; c.stroke();
+    const s = 5 + Math.sin(t * 3) * 1.5; // a star caught in the crystal
+    path([32, y - s * 1.7, 32 + s * 0.3, y - s * 0.3, 32 + s * 1.7, y, 32 + s * 0.3, y + s * 0.3, 32, y + s * 1.7, 32 - s * 0.3, y + s * 0.3, 32 - s * 1.7, y, 32 - s * 0.3, y - s * 0.3], HOT);
+  } else {
+    path([-3, -40, 3, -40, 3, 50, -3, 50], dark, accent, 1.6);
+    c.beginPath(); c.arc(0, -46, 30, Math.PI * 0.95, Math.PI * 2.05, true); c.quadraticCurveTo(0, -30, -29, -42); c.closePath();
+    c.fillStyle = steel; c.fill(); c.lineWidth = 1.5; c.strokeStyle = dark; c.stroke();
+    c.beginPath(); c.arc(0, -46, 30, Math.PI * 0.12, Math.PI * 0.88); c.lineWidth = 3; c.strokeStyle = edge; c.stroke();
+    path([-6, -56, 6, -56, 6, -40, -6, -40], accent, dark, 1.4);
+  }
+}
+
+/** A mask of black lacquer in black flame, with burning eyes: the beast of the sin that is on. */
 export function draw(c: CanvasRenderingContext2D, p: Pet, beast: Beast, accent: string, w: World): void {
-  const t = p.t, m = p.mood, air = p.y < 0 || p.held;
-  const skin = mix('#241a1f', accent, 0.34), dark = mix('#120c0f', accent, 0.16), rim = mix(accent, '#ffffff', 0.12), belly = mix('#3a2a2c', accent, 0.55), bone = '#f4ebe2';
-  const breath = Math.sin(t * (m === 'sleep' ? 1.5 : 2.6)) * (m === 'sleep' ? 0.035 : 0.018);
-  const walk = p.goal !== null && !air ? t * 11 : 0;
-  const fallen = m === 'error' && !air;
-  const nod = m === 'speak' ? Math.sin(t * 9) * (1 + 5 * w.level) : m === 'work' ? Math.abs(Math.sin(t * 6)) * 5 : 0;
-  const lean = m === 'listen' ? 0.1 + 0.05 * Math.sin(t * 2) : p.held ? Math.sin(t * 7) * 0.18 : walk ? Math.sin(walk) * 0.05 : 0;
+  const t = p.t, m = p.mood, face = FACES[beast] ?? FACES.dragon, air = p.y < 0 || p.held;
+  const low = m === 'sleep', hurt = m === 'error' || p.dizzy > 0, colour = hurt ? '#a63ad6' : accent;
+  const float = low ? 4 : air ? 0 : Math.sin(t * 1.9) * 2.6 - 4;
+  const heat = low ? 0.18 : m === 'think' ? 1.05 : m === 'speak' ? 0.7 + 0.8 * w.level : m === 'listen' ? 0.55 + 0.9 * w.level : m === 'work' ? 0.95 : m === 'done' ? 1.25 : air ? 1 : 0.6;
+  const swing = m === 'work' ? Math.sin(t * 7.5) : 0, spin = m === 'done' && p.since < 0.7 ? (1 - (1 - p.since / 0.7) ** 3) * Math.PI * 2 : 0, struck = air && p.vy < 0 && !p.held ? 1 : 0;
 
   c.save();
   c.lineJoin = c.lineCap = 'round';
-  c.scale(p.dir * (1 + p.squash * 0.5 - breath), 1 - p.squash * 0.62 + breath);
-  c.rotate(lean);
-  if (fallen) { c.translate(0, -48); c.rotate(-Math.PI * 0.94 + Math.sin(t * 5) * 0.03); c.translate(0, 24); }
-  const stroke = (width = 2.4, colour: string = rim) => { c.lineWidth = width; c.strokeStyle = colour; c.stroke(); };
-  const fill = (colour: string) => { c.fillStyle = colour; c.fill(); };
-  const oval = (x: number, y: number, rx: number, ry: number, turn = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2); };
-  const line = (pts: number[], close = false) => { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 4) c.quadraticCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3]); if (close) c.closePath(); };
+  c.translate(0, -38 + float);
+  c.scale(1 + p.squash * 0.4, 1 - p.squash * 0.5);
+  c.rotate((p.goal !== null && !air ? 0.13 * p.dir : 0) + (m === 'listen' ? 0.09 * p.dir : 0) + (hurt ? 0.38 + Math.sin(t * 31) * 0.03 : 0) + (p.held ? Math.sin(t * 7) * 0.2 : 0));
 
-  // Tail, behind everything
-  const wag = Math.sin(t * (m === 'done' ? 14 : m === 'listen' ? 6 : 2.2)) * (m === 'sleep' ? 1 : 5);
-  if (beast === 'fox') { line([-14, -12, -44, -8 + wag, -42, -40 + wag, -30, -30, -12, -20], true); fill(skin); stroke(); line([-39, -27 + wag, -45, -34 + wag, -42, -40 + wag, -35, -36 + wag, -34, -28 + wag], true); fill(bone); }
-  else if (beast === 'grizzly' || beast === 'goat') { oval(-21, -15 + wag * 0.3, 6, 5); fill(skin); stroke(); }
-  else if (beast === 'boar') { line([-19, -14, -30, -12, -28, -20 + wag * 0.5, -25, -26, -32, -24 + wag * 0.5]); stroke(3.4, rim); }
-  else {
-    line([-14, -8, -38, -2, -40, -20 + wag, -41, -32 + wag, -34, -36 + wag]);
-    stroke(beast === 'serpent' ? 11 : 8, rim); stroke(beast === 'serpent' ? 7 : 4, skin);
-    if (beast === 'dragon') { line([-38, -34 + wag, -46, -44 + wag, -34, -50 + wag, -24, -44 + wag, -30, -34 + wag], true); fill(accent); }
-    if (beast === 'lion') { oval(-34, -38 + wag, 6, 8, 0.4); fill(accent); }
-  }
-  // Wings of the dragon, the mane of the lion
-  if (beast === 'dragon') { const f = air ? Math.sin(t * 30) * 12 : m === 'done' ? Math.sin(t * 16) * 8 : wag * 0.4; line([-12, -32, -34, -56 - f, -46, -48 - f, -36, -44, -36, -36 - f * 0.4, -28, -34, -14, -20], true); fill(dark); stroke(2, accent); }
-  if (beast === 'lion') { c.beginPath(); for (let i = 0; i <= 22; i++) { const a = (i / 22) * Math.PI * 2, r = i % 2 ? 26 : 35 + Math.sin(t * 2 + i) * 1.2; c.lineTo(3 + Math.cos(a) * r, -42 + nod * 0.4 + Math.sin(a) * r * 0.92); } c.closePath(); fill(mix('#2a1512', accent, 0.62)); stroke(2); }
-  if (beast === 'serpent') {
-    const o = (m === 'listen' || m === 'ask' ? 5 : m === 'sleep' ? -6 : 0) + Math.sin(t * 2) * 0.8; // the hood opens when it is awake
-    line([-16, -10, -40 - o, -26, -34 - o, -50 + nod, -26 - o * 0.5, -74 + nod, 3, -75 + nod, 32 + o * 0.5, -74 + nod, 40 + o, -50 + nod, 46 + o, -26, 22, -10], true);
-    fill(mix('#0d1f18', accent, 0.34)); stroke(2.2);
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { line([3 + s * 27, -26 - i * 12 + nod, 3 + s * 32, -30 - i * 12 + nod, 3 + s * (35 + o), -28 - i * 12 + nod]); stroke(2, accent); }
-  }
-  // Feet
-  const foot = (x: number, phase: number) => { oval(x + (walk ? Math.sin(walk + phase) * 5 : 0), -4 - (walk ? Math.max(0, Math.cos(walk + phase)) * 5 : air ? -4 : 0), 8, 5.4); fill(dark); stroke(2); };
-  foot(-9, 0); foot(11, Math.PI);
-  // Body and head are one soft shape
-  c.beginPath();
-  c.moveTo(-21, -8);
-  c.bezierCurveTo(-27, -30, -26, -64 + nod, 3, -66 + nod);
-  c.bezierCurveTo(32, -66 + nod, 31, -32, 23, -8);
-  c.bezierCurveTo(18, 0, -16, 0, -21, -8);
-  c.closePath();
-  const g = c.createLinearGradient(0, -68, 0, 0); g.addColorStop(0, skin); g.addColorStop(1, dark);
-  c.fillStyle = g; c.fill(); stroke();
-  oval(8, -14, 13, 10); fill(belly);
-
-  // What sits on the head
-  const top = -62 + nod, up = m === 'listen' ? -5 : m === 'sleep' ? 4 : 0;
-  if (beast === 'dragon') for (const s of [-1, 1]) { line([3 + s * 9 - 4, top + 3, 3 + s * 12 - 9, top - 12 + up, 3 + s * 10 - 18, top - 17 + up, 3 + s * 12 - 2, top - 14 + up, 3 + s * 9 + 5, top + 3], true); fill(bone); stroke(1.8); }
-  if (beast === 'goat') for (const s of [-1, 1]) { line([3 + s * 9, top + 4, 3 + s * 12, top - 18 + up, 3 + s * 26, top - 12 + up, 3 + s * 33, top - 6 + up, 3 + s * 28, top + 2 + up]); stroke(7, rim); stroke(4, bone); }
-  if (beast === 'fox') for (const s of [-1, 1]) { line([3 + s * 20, top + 14, 3 + s * 24, top - 8 + up, 3 + s * 21, top - 21 + up, 3 + s * 10, top - 12 + up, 3 + s * 4, top + 2], true); fill(skin); stroke(); line([3 + s * 17, top + 7, 3 + s * 20, top - 6 + up, 3 + s * 19, top - 13 + up, 3 + s * 13, top - 6, 3 + s * 9, top + 3], true); fill(belly); }
-  if (beast === 'grizzly' || beast === 'lion') for (const s of [-1, 1]) { oval(3 + s * 18, top + 5 + up * 0.5, 7.5, 7.5); fill(skin); stroke(); oval(3 + s * 18, top + 6 + up * 0.5, 3.6, 3.6); fill(belly); }
-  if (beast === 'boar') for (const s of [-1, 1]) { line([3 + s * 20, top + 12, 3 + s * 29, top + 2 + up, 3 + s * 27, top - 5 + up, 3 + s * 16, top - 4, 3 + s * 11, top + 3], true); fill(skin); stroke(); }
-
-  // Face, a little towards where it looks
-  const eye = -43 + nod, wide = m === 'listen' || m === 'ask' || p.held ? 1.18 : 1, shut = (m === 'sleep' || p.blink < 0) && m !== 'error' && !p.dizzy;
-  for (const x of [-3, 17]) {
-    if (m === 'error' || p.dizzy) { c.beginPath(); for (const s of [-1, 1]) { c.moveTo(x - 4.5, eye - 4.5 * s); c.lineTo(x + 4.5, eye + 4.5 * s); } stroke(2.8, bone); }
-    else if (m === 'done') { c.beginPath(); c.arc(x, eye + 2, 5.4, Math.PI * 1.1, Math.PI * 1.9); stroke(3, bone); }
-    else if (shut) { c.beginPath(); c.arc(x, eye - 1, 5, Math.PI * 0.15, Math.PI * 0.85); stroke(2.6, bone); }
-    else {
-      oval(x, eye, 6.4 * wide, 7.6 * wide); fill(bone);
-      const up2 = m === 'think' ? -3.2 : m === 'work' ? 3 : 0;
-      oval(x + 1.9, eye + up2, 3.3, 4.2); fill('#160d10'); oval(x + 3, eye + up2 - 1.7, 1.2, 1.4); fill('#ffffff');
+  // Black flame: curling tongues that lean upward, burning at their tips
+  const tongue = (reach: number, tip: string, base: string, rim: number) => {
+    const n = 8, from = Math.PI * 0.96, to = Math.PI * 2.04, at = (a: number, r: number): [number, number] => [Math.cos(a) * r * 1.04, Math.sin(a) * r];
+    c.beginPath();
+    c.moveTo(...at(from, 25));
+    for (let i = 0; i < n; i++) {
+      const a0 = from + ((to - from) * i) / n, a1 = from + ((to - from) * (i + 1)) / n, am = (a0 + a1) / 2;
+      const lick = 0.5 + 0.32 * Math.sin(t * 5.1 + i * 2.7) + 0.18 * Math.sin(t * 8.9 + i * 1.6), up = 0.45 + 0.75 * Math.abs(Math.sin(am)) ** 1.5;
+      const len = reach * (7 + 25 * lick * heat) * up, side = Math.sin(t * 2.6 + i * 1.9) * 5 + Math.cos(am) * -5;
+      const [tx, ty] = at(am, 25 + len);
+      const [qx, qy] = at(a0 - 0.05, 26 + len * 0.62), [zx, zy] = at(am + 0.1, 25 + len * 0.3);
+      c.quadraticCurveTo(qx + side * 0.2, qy, tx + side, ty - len * 0.25);
+      c.quadraticCurveTo(zx + side * 0.5, zy, ...at(a1, 25));
     }
-  }
-  const snout = eye + 13, open = m === 'speak' ? 1.5 + w.level * 8 + Math.abs(Math.sin(t * 13)) * 2 : m === 'done' || p.held ? 5 : 0;
-  if (beast === 'boar') { oval(8, snout - 1, 8, 5.6); fill(belly); stroke(1.8); for (const x of [5, 11]) { oval(x, snout - 1, 1.2, 1.9); fill('#160d10'); } for (const s of [-1, 1]) { line([8 + s * 10, snout + 5, 8 + s * 14, snout + 1, 8 + s * 12, snout - 6]); stroke(3.6, bone); } }
-  else if (beast === 'grizzly' || beast === 'fox' || beast === 'lion') { oval(8, snout + 1, 9, 6.6); fill(beast === 'fox' ? bone : belly); oval(9, snout - 3, 3.4, 2.4); fill('#160d10'); }
-  if (beast === 'goat') { line([4, snout + 9, 6, snout + 20, 10 + wag * 0.4, snout + 21, 13, snout + 16, 13, snout + 9], true); fill(bone); }
-  if (open) { oval(8, snout + 5, 4.4, open); fill('#160d10'); if (open > 4) { oval(8, snout + 5 + open * 0.45, 2.8, open * 0.42); fill('#ff7a6a'); } }
-  else if (m !== 'error') { c.beginPath(); if (m === 'ask') c.arc(9, snout + 6, 2.2, 0, Math.PI * 2); else c.arc(8, snout + 1.5, 4.4, Math.PI * 0.2, Math.PI * 0.8); stroke(2, bone); }
-  if (beast === 'serpent' && Math.sin(t * 1.7) > 0.86) { c.beginPath(); c.moveTo(9, snout + 5); c.lineTo(10, snout + 13); c.lineTo(7, snout + 16); c.moveTo(10, snout + 13); c.lineTo(13, snout + 16); stroke(1.8, '#ff5a6a'); }
+    c.quadraticCurveTo(20, 24, 0, 30);
+    c.quadraticCurveTo(-20, 24, ...at(from, 25));
+    c.closePath();
+    const f = c.createLinearGradient(0, -25 - 30 * heat, 0, 6);
+    f.addColorStop(0, tip); f.addColorStop(0.75, base); f.addColorStop(1, base);
+    c.fillStyle = f; c.fill();
+    if (rim) { c.strokeStyle = tip; c.lineWidth = rim; c.stroke(); }
+  };
+  c.save(); c.globalAlpha = low ? 0.4 : 0.95; tongue(1.15, mix(colour, '#ffffff', 0.22), mix(colour, '#000000', 0.45), 0); c.restore();
+  tongue(0.78, m === 'think' ? '#12061d' : mix('#0b060b', colour, 0.18), '#070306', 0);
 
-  // The hammer: it forges while a tool is at work
-  if (m === 'work') {
-    const swing = Math.abs(Math.sin(t * 6));
-    c.save(); c.translate(33, -17); c.rotate(-0.85 * swing + 0.95); c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -22); stroke(4, '#8a6a55'); c.fillStyle = bone; c.fillRect(-8, -32, 16, 11); c.restore();
-    if (swing < 0.3) for (let i = 0; i < 5; i++) { const a = -0.3 - i * 0.55, r = 8 + (0.3 - swing) * 60; oval(55 + Math.cos(a) * r, -3 + Math.sin(a) * r, 1.8, 1.8); fill(i % 2 ? '#ffd9a0' : accent); }
-  } else { oval(22, -18, 5, 6.5, -0.5); fill(skin); stroke(2); }
+  // Its weapon, between the flame and the mask: at rest across the back, swung while a tool is at work, a full circle when something is done
+  c.save();
+  c.translate(beast === 'boar' ? 0 : 5, 2);
+  if (beast !== 'boar') c.rotate((beast === 'goat' ? 0.25 : 0.72) + swing * 0.75 + spin - struck * 1.1 + (low ? 0.5 : 0));
+  c.scale(0.92, 0.92);
+  if (low) c.globalAlpha = 0.6;
+  if (spin || Math.abs(swing) > 0.3) { c.beginPath(); c.arc(0, 0, 58, -Math.PI / 2 - (spin ? 1.7 : swing * 0.9), -Math.PI / 2, !spin && swing < 0); c.lineWidth = 7; c.strokeStyle = colour; c.save(); c.globalAlpha = 0.5; c.stroke(); c.restore(); }
+  weapon(c, beast, accent, t, m === 'work' || struck || spin ? 1 : 0);
   c.restore();
 
-  // Signs above it are never mirrored
+  // The mask, carved in two planes
+  const poly = (pts: number[][], k = 1, squeeze = 1) => {
+    const [mx, my] = [0, 1].map((n) => pts.reduce((q, v) => q + v[n], 0) / pts.length);
+    c.beginPath();
+    for (const [x, y] of pts) c.lineTo((mx + (x - mx) * k) * MASK, (my + (y - my) * k * squeeze) * MASK);
+    c.closePath();
+  };
   c.save();
-  c.fillStyle = rim; c.textAlign = 'center';
-  if (m === 'think') for (let i = 0; i < 3; i++) { c.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(t * 5 - i * 0.9)); c.beginPath(); c.arc(p.dir * 3 - 11 + i * 11, -92, 3.4, 0, Math.PI * 2); c.fill(); }
-  if (m === 'ask') { c.font = '700 26px Bahnschrift, sans-serif'; c.fillText('?', p.dir * 4, -84 + Math.sin(t * 4) * 2.5); }
-  if (m === 'sleep') for (let i = 0; i < 2; i++) { const k = (t * 0.35 + i * 0.5) % 1; c.globalAlpha = Math.sin(k * Math.PI) * 0.8; c.font = `600 ${11 + k * 8}px Bahnschrift, sans-serif`; c.fillText('z', p.dir * (22 + k * 12), -62 - k * 30); }
-  if (m === 'listen') for (let i = 0; i < 2; i++) { c.globalAlpha = 0.25 + 0.75 * Math.min(1, w.level * 2.4); c.beginPath(); c.arc(p.dir * 30, -44, 10 + i * 7, p.dir > 0 ? -0.6 : Math.PI - 0.6, p.dir > 0 ? 0.6 : Math.PI + 0.6); c.lineWidth = 2.6; c.strokeStyle = rim; c.stroke(); }
-  if (m === 'done' && p.since < 1.1) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = 30 + p.since * 46; c.globalAlpha = 1 - p.since / 1.1; c.beginPath(); c.arc(Math.cos(a) * r, -40 + Math.sin(a) * r, 2.6, 0, Math.PI * 2); c.fill(); }
+  poly(face.shape);
+  c.lineWidth = 4.4; c.strokeStyle = '#050205'; c.stroke();
+  const g = c.createLinearGradient(-26, -28, 24, 28);
+  g.addColorStop(0, mix('#3a2a33', colour, 0.3)); g.addColorStop(0.5, '#190f15'); g.addColorStop(1, '#0b0609');
+  c.fillStyle = g; c.fill();
+  c.lineWidth = 1.7; c.strokeStyle = mix(colour, '#ffffff', 0.12); c.stroke();
+  c.clip();
+  c.fillStyle = mix('#241820', colour, 0.42); c.globalAlpha = 0.5;
+  c.beginPath(); c.moveTo(-1, -40); c.lineTo(-40 * p.dir, -40); c.lineTo(-40 * p.dir, 6); c.lineTo(-3 * p.dir, 34); c.closePath(); c.fill();
+  c.restore();
+  c.fillStyle = mix('#0b0609', colour, 0.72);
+  for (const h of face.marks) { poly(h); c.fill(); }
+
+  // Eyes: the one thing to look at
+  const blink = p.blink < 0 && !hurt ? 0.12 : 1, open = low ? 0.14 : m === 'think' ? 0.62 : m === 'work' ? 0.75 : m === 'listen' || m === 'ask' || p.held ? 1.35 : 1.05;
+  c.save();
+  c.shadowColor = colour; c.shadowBlur = low ? 3 : 9 + 7 * heat;
+  for (const [n, e] of face.eyes.entries()) {
+    if (hurt && n === 0) continue; // one has gone out
+    poly(e, 1.5, open * blink); c.fillStyle = colour; c.fill();
+    c.shadowBlur = 0;
+    poly(e, 0.95, open * blink); c.fillStyle = low ? colour : HOT; c.fill();
+    c.shadowBlur = 9 + 7 * heat;
+  }
+  c.restore();
+  if (hurt) { c.beginPath(); c.moveTo(-3, -27); c.lineTo(2, -13); c.lineTo(-4, -4); c.lineTo(4, 9); c.lineWidth = 2; c.strokeStyle = colour; c.stroke(); } // cracked
+  c.restore();
+
+  // Signs around it
+  c.save();
+  c.strokeStyle = c.fillStyle = mix(accent, '#ffffff', 0.25);
+  c.lineCap = 'round';
+  if (m === 'ask') { c.font = '700 24px Bahnschrift, sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#0b0609'; c.strokeText('?', -34, -66 + Math.sin(t * 4) * 2); c.fillText('?', -34, -66 + Math.sin(t * 4) * 2); }
+  if (m === 'listen') for (let i = 0; i < 2; i++) { c.globalAlpha = 0.2 + 0.8 * Math.min(1, w.level * 2.4); c.beginPath(); const s = p.dir > 0 ? 0 : Math.PI; c.arc(p.dir * 26, -40, 12 + i * 7, s - 0.55, s + 0.55); c.lineWidth = 2.4; c.stroke(); }
+  if (m === 'work' && Math.abs(swing) > 0.86) for (let i = 0; i < 5; i++) { const a = -0.2 - i * 0.5, r = 14 + ((t * 60 + i * 7) % 22); c.beginPath(); c.arc(p.dir * 30 + Math.cos(a) * r, -20 + Math.sin(a) * r, 1.6, 0, Math.PI * 2); c.fill(); }
+  if (!low && !w.calm) for (let i = 0; i < 4; i++) { const k = (t * (0.35 + i * 0.06) + i * 0.31) % 1; c.globalAlpha = (1 - k) * 0.7 * heat; c.beginPath(); c.arc(Math.sin(i * 5 + t) * 15, -52 - k * 44, 1.7 * (1 - k) + 0.4, 0, Math.PI * 2); c.fill(); }
   c.restore();
 }

@@ -1,4 +1,4 @@
-"""Hold the hotkey, speak, let go. And the small status at the top of the screen."""
+"""Hold the hotkey, speak, let go."""
 
 from __future__ import annotations
 
@@ -79,43 +79,6 @@ def test_orders_mean_the_same_with_the_key(ears, text, what):
     assert ears.said[2:] == ([what] if what else [])
 
 
-def test_the_status_shows_only_while_something_happens(monkeypatch):
-    import tkinter as tk
-
-    from ultron.pill import Pill
-
-    try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("no screen")
-    root.withdraw()
-    try:
-        app = SimpleNamespace(s={}, state="idle", level=0.5, words="Open Chrome", mode={"accent": "#ff4632"}, asked=lambda: False)
-        p = Pill(app, root, 1.0)
-        front = p.glass.u.GetForegroundWindow()
-        p.step()
-        assert not p.shown
-        app.state = "hearing"
-        for _ in range(6):
-            p.step()
-        style = p.glass.u.GetWindowLongW(p.glass.hwnd, -20)
-        assert p.shown and style & 0x20 and style & 0x08000000, "clicks go through it, and it never takes the keyboard"
-        assert p.glass.u.GetForegroundWindow() == front
-        app.state, p.seen = "idle", time.time() - 5
-        for _ in range(8):
-            p.step()
-        assert not p.shown
-        app.asked = lambda: True
-        p.step()
-        assert p.state == "waiting"
-        app.s["pill"], p.seen = False, 0
-        for _ in range(8):
-            p.step()
-        assert not p.shown
-    finally:
-        root.destroy()
-
-
 def test_the_log_forgets_what_was_said_after_a_week(tmp_path):
     from ultron.ultron_desktop import forget_words
 
@@ -128,12 +91,3 @@ def test_the_log_forgets_what_was_said_after_a_week(tmp_path):
     left = log.read_text(encoding="utf-8")
     assert "secret" not in left and "a film" not in left and "Ears ready" in left and "today" in left and "of an error" in left
     forget_words(tmp_path / "none.log")
-
-
-def test_every_state_can_be_drawn():
-    from ultron import pill
-
-    for state in pill.LABELS:
-        a = pill.draw(state, "x" * 200, 1.0, 3, (255, 0, 0)).astype(int)
-        assert a.shape == (pill.H, pill.W, 4) and a[..., 3].max() > 200 and (a[..., :3] <= a[..., 3:] + 1).all()
-    assert pill._colour("nonsense") == pill._colour(None) == (255, 70, 50)

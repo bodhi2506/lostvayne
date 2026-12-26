@@ -83,16 +83,16 @@ Say "Pride mode", or click a seal at the top of the window. In the settings you 
 
 <img src="assets/readme/divider.svg" alt="" width="100%">
 
-## A companion for the waiting
+## The spirit above the sword
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/pets-still.webp">
-  <img src="assets/readme/pets.webp" alt="Seven small creatures, a dragon, a cobra, a fox, a bear, a goat, a boar and a lion: they listen, think, forge with a hammer, talk and cheer" width="100%">
+  <img src="assets/readme/pets.webp" alt="Seven burning masks of black lacquer, a dragon, a serpent, a fox, a grizzly, a goat, a boar and a lion, each with its weapon: they listen, think, strike, talk and flare up" width="100%">
 </picture>
 
-A small creature sits on the sword in Lostvayne's window, a different one in every mode. It acts out what is going on: it pricks up its ears
-when you speak, paces while it thinks, forges while a tool works, and falls asleep when nothing happens. Poke it and it throws you an ember:
-how long can you keep it in the air? You can also pick it up and throw it. It always lands on its feet.
+A small mask of black lacquer burns above the sword in Lostvayne's window, a different beast and weapon for every sin. It acts out what is going on:
+its flames rise with your voice, its eyes narrow while it thinks, it strikes while a tool works, and it burns down to an ember when nothing happens.
+Press it and play Full Counter: strike the ember back before it falls. All of it is original artwork.
 
 ## What stays on this PC
 
