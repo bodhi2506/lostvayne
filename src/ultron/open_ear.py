@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -105,6 +106,24 @@ class Claps:
 
     def forget(self) -> None:
         self.x = np.zeros(0, np.float32)
+
+
+def join_tail(before: str, tail: str) -> str | None:
+    """*before* was written down at the last pause, *tail* is the sound from shortly before that pause until now. Both have some words
+    in common; joined there, a long sentence is not written down again from its beginning at every pause. None: no safe place to join.
+    (The idea is from RealtimeSTT by Kolja Beigel, Apache-2.0; this is our own small version.)"""
+    old, new = before.split(), tail.split()
+    plain = [[re.sub(r"[^\w']", "", w).lower() for w in words] for words in (old, new)]
+    for cut in range(3):  # the last word or two may have been cut off by the pause
+        end = len(old) - cut
+        for size in (5, 4, 3):
+            if end < size:
+                continue
+            anchor = plain[0][end - size : end]
+            places = [i for i in range(len(new) - size + 1) if plain[1][i : i + size] == anchor]
+            if len(places) == 1 and all(anchor):  # twice the same words: nobody can tell which
+                return " ".join(old[: end - size] + new[places[0] :])
+    return None
 
 
 _vad: Any = None

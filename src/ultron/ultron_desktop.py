@@ -43,7 +43,7 @@ from ultron.parakeet import load as load_parakeet
 from ultron.parakeet import transcribe as parakeet_transcribe
 from ultron.safe_file import read_json, write_json
 from ultron import turn
-from ultron.open_ear import Microphone, is_voice
+from ultron.open_ear import Microphone, is_voice, join_tail
 from ultron.speech_learn import Learner, call_me
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -708,9 +708,12 @@ class Ears:
         )
         return " ".join(seg.text for seg in segs).strip()
 
-    def _listen(self, stt, audio: np.ndarray, quiet: float) -> tuple[str, bool]:
-        """What was said, and whether the speaker sounds finished."""
-        text = self._transcribe(stt, audio)
+    def _listen(self, stt, audio: np.ndarray, quiet: float, before: tuple[str, int] = ("", 0)) -> tuple[str, bool]:
+        """What was said, and whether the speaker sounds finished. *before*: what was written down at the last pause, and up to where."""
+        text, upto = before
+        start = upto - int(2.5 * SR)
+        joined = join_tail(text, self._transcribe(stt, audio[start:])) if text and start > 2 * SR else None
+        text = joined or self._transcribe(stt, audio)
         return text, turn.finished(text, turn.ending(audio, quiet))
 
     def _awaited(self) -> bool:
@@ -998,6 +1001,7 @@ class Ears:
         start = last_voice = time.time()
         voiced = bool(frames)
         early = None  # transcription started during the closing silence
+        known, upto = ("", 0), 0  # what was written down at the last pause
 
         def heard_so_far():
             return np.concatenate(frames).astype(np.float32) / 32768.0
@@ -1012,10 +1016,13 @@ class Ears:
             if float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2))) > max(
                 noise * 2.5, 260
             ):
+                if early is not None and early.done() and early.result()[0]:
+                    known = (early.result()[0], upto)
                 last_voice, voiced, early = time.time(), True, None  # still talking
             quiet = time.time() - last_voice
             if voiced and early is None and quiet > 0.25:
-                early = self.pool.submit(self._listen, stt, heard_so_far(), quiet)
+                sound = heard_so_far()
+                upto, early = len(sound), self.pool.submit(self._listen, stt, sound, quiet, known)
             if early is not None and early.done() and _QUICK.match(_WAKE_PREFIX.sub("", early.result()[0])):
                 break  # "yes", "stop", "go ahead": nothing more to wait for
             # A pause ends the sentence only if it sounds finished; otherwise wait for the rest of it.

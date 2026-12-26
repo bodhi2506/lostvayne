@@ -26,6 +26,12 @@ Inside the code the package is still called `ultron`, as in those projects, so t
 | Search in a visible Chrome, GitHub search and downloads | `src/ultron/server/{live_search,github_download}.py` |
 | Launch music | `scripts/make_launch_sound.py` |
 
+## Ideas
+
+| Project | Licence | What we learned from it |
+|---|---|---|
+| [RealtimeSTT](https://github.com/KoljaB/RealtimeSTT) by Kolja Beigel | Apache-2.0 | At a pause, write down only the newest part of a long sentence and join it on (`join_tail` in `src/ultron/open_ear.py`, our own code) |
+
 ## Skills for AI agents
 
 `.claude/skills` holds unchanged copies from these projects. [The list](.claude/skills/README.md) says which skill comes from where,

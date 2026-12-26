@@ -158,3 +158,37 @@ def test_the_name_as_it_is_written_down(heard):
 @pytest.mark.parametrize("heard", ["I've lost my keys", "He lost her keys", "She lost my open hour.", "We lost when it rained", "At last we won", "He is a little bathwin."])
 def test_other_sentences_are_not_the_name(heard):
     assert not d._WAKE_ANY.search(heard)
+
+
+@pytest.mark.parametrize(
+    "before, tail, whole",
+    [
+        ("I want to open the big report", "open the big report and send it to Rahul", "I want to open the big report and send it to Rahul"),
+        ("Please open the file from last week.", "file from last week, and print it twice", "Please open the file from last week, and print it twice"),
+        ("Search the web for quiet key", "the web for quiet keyboards under two thousand", "Search the web for quiet keyboards under two thousand"),
+        ("Open the door", "something quite different was heard here", None),
+        ("Buy the milk and", "buy the milk and buy the milk and bread", None),
+        ("Yes", "yes please do it", None),
+    ],
+)
+def test_a_long_sentence_is_joined_and_not_written_down_twice(before, tail, whole):
+    assert open_ear.join_tail(before, tail) == whole
+
+
+def test_only_the_new_part_is_written_down(ears, monkeypatch):
+    monkeypatch.setattr(d.turn, "ending", lambda *a: 0.0)
+    monkeypatch.setattr(d.turn, "finished", lambda *a: True)
+    lengths = []
+
+    def write(stt, audio):
+        lengths.append(round(len(audio) / SR, 1))
+        return "open the big report and send it" if len(audio) < 6 * SR else "I want to open the big report and send it (whole)"
+
+    monkeypatch.setattr(ears, "_transcribe", write)
+    ten = np.zeros(10 * SR, np.float32)
+    assert ears._listen(None, ten, 0.3, ("I want to open the big report", 8 * SR))[0] == "I want to open the big report and send it" and lengths == [4.5]
+    lengths.clear()
+    assert ears._listen(None, ten, 0.3, ("Nothing like it at all", 8 * SR))[0].endswith("(whole)") and lengths == [4.5, 10.0]
+    lengths.clear()
+    ears._listen(None, ten, 0.3)
+    assert lengths == [10.0], "the first pause writes down everything"
