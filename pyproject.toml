@@ -181,6 +181,7 @@ browser = [
 # screenshots for local screen reading, calendar feed, natural voice.
 ultron-desktop = [
     "sherpa-onnx>=2.0.4",  # hearing with Parakeet
+    "jsonschema>=4.0",  # checks each step of a connected tool before you are asked
     "uiautomation>=2.0.29; sys_platform == 'win32'",
     "psutil>=7.0",
     "pystray>=0.19",

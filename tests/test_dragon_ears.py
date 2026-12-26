@@ -125,17 +125,6 @@ def test_on_hold_and_back(ears, monkeypatch):
     assert d._BACK.match("I'm back.") and d._BACK.match("Okay, you can continue now") and not d._BACK.match("He came back yesterday")
 
 
-def test_a_tap_is_not_a_clap():
-    def two(strength):
-        x = np.random.default_rng(1).normal(0, 0.002, d.SR)
-        for at in (0.2, 0.6):
-            i, n = int(at * d.SR), int(0.03 * d.SR)
-            x[i : i + n] += np.random.default_rng(2).normal(0, strength, n) * np.exp(-np.arange(n) / (0.006 * d.SR))
-        return (np.clip(x, -1, 1) * 32767).astype(np.int16)
-
-    assert d.double_clap(two(0.8)) and not d.double_clap(two(0.08))
-
-
 def test_the_silence_after_a_sentence_is_cut():
     a, sr = d._trimmed(np.concatenate([np.ones(1000), np.zeros(9000)]).astype(np.float32), 1000)
     assert sr == 1000 and 1100 <= len(a) <= 1250

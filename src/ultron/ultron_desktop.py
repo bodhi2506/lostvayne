@@ -43,6 +43,7 @@ from ultron.parakeet import load as load_parakeet
 from ultron.parakeet import transcribe as parakeet_transcribe
 from ultron.safe_file import read_json, write_json
 from ultron import turn
+from ultron.open_ear import Microphone, is_voice
 from ultron.speech_learn import Learner, call_me
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -124,10 +125,10 @@ _ULTRON = r"((?:lost|loss|lust|last) ?(?:vayne|vein|veins|vain|vane|vayn|vien|vi
 # spoken, so "we lost when it rained" does not wake it.
 _SOFT = r"(?:(?:lost|loss) ?(?:fain|fane|fame|fail|feign|vying|vane|win|wing|wind|when|van|been|swing|ring|vine|weigh|way|thing)|last (?:win|wing|thing)|lords? ?(?:finn?|vin|vein|win))"
 _WAKE_PREFIX = re.compile(
-    r"^\W*(hey|hi|he|okay|ok)?\W*(?:" + _ULTRON + "|" + _SOFT + r")\b\W*", re.I
+    r"^\W*(hey|hi|he|okay|ok|a|an|uh|um|oh|the|and)?\W*(?:" + _ULTRON + "|" + _SOFT + r")\b\W*", re.I
 )
 _WAKE_ANY = re.compile(
-    r"\b" + _ULTRON + r"\b|^\W*(?:(?:hey|hi|okay|ok)\W+)?" + _SOFT + r"\b", re.I
+    r"\b" + _ULTRON + r"\b|^\W*(?:(?:hey|hi|okay|ok|a|an|uh|um|oh|the|and)\W+)?" + _SOFT + r"\b|^\W*he lost her\W*$", re.I
 )  # detection: "Lostvayne" anywhere in the burst
 _STT_HINTS = "Lost Vein, Claude mode, exit Claude mode, folder, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
 _VIRTUAL = re.compile(
@@ -665,35 +666,6 @@ def list_mics() -> list[str]:
     ]
 
 
-def double_clap(pcm: np.ndarray) -> bool:
-    """Two sharp claps, 0.15 to 0.8 s apart, and nothing else. Speech rises and falls
-    slowly and is low-pitched; a clap is a sudden, short, hissy bang."""
-    x = pcm.astype(np.float32) / 32768.0
-    n = SR // 100  # 10 ms steps
-    x = x[: len(x) // n * n]
-    env = np.sqrt(np.mean(x.reshape(-1, n) ** 2, axis=1))
-    if len(env) < 20 or env.max() < 0.13:  # the user's clap measured 0.28, two false alarms 0.10 and 0.12
-        return False
-    top = env.max()
-    hits: list[int] = []
-    for i in range(1, len(env)):
-        before = env[max(0, i - 4) : i].min()
-        if env[i] > 0.35 * top and env[i] > 5 * before and (not hits or i - hits[-1] > 8):
-            hits.append(i)
-    if len(hits) != 2 or not 15 <= hits[1] - hits[0] <= 80:
-        return False
-    for i in hits:
-        peak = env[i : i + 3].max()
-        if env[i + 9 : i + 14].size and env[i + 9 : i + 14].mean() > 0.3 * peak:  # still ringing: a voice
-            return False
-        part = x[i * n : (i + 4) * n]
-        power = np.abs(np.fft.rfft(part * np.hanning(len(part)))) ** 2
-        hz = np.fft.rfftfreq(len(part), 1 / SR)
-        if power[hz > 1200].sum() < 0.35 * power.sum():
-            return False
-    return True
-
-
 class Ears:
     def __init__(self, app: UltronApp):
         self.app = app
@@ -701,6 +673,7 @@ class Ears:
         self.learn = Learner()
         self.pool = ThreadPoolExecutor(1, thread_name_prefix="ultron-stt")
         self.turns = 0  # questions answered since the name, claps or the hotkey
+        self.clapped = threading.Event()
 
     def _models(self):
         from faster_whisper import WhisperModel
@@ -887,11 +860,29 @@ class Ears:
                         if dev is not None
                         else "default mic",
                     )
-                    self._loop(stream, wake, stt)
+                    self.clapped.clear()
+                    with Microphone(stream, CHUNK, self._own_voice, self._claps) as mic:
+                        self._loop(mic, wake, stt)
             except Exception:
                 log.warning("Microphone error; retrying in 5 s", exc_info=True)
                 self.app.set_state("error")
                 time.sleep(5)
+
+    def _own_voice(self) -> bool:
+        mouth = self.app.mouth
+        return mouth.speaking or time.time() - mouth.last_spoke < ECHO_S
+
+    def _claps(self) -> None:
+        """Two claps, noticed while something else may be going on. The loop sees it at its next step."""
+        if self.app.s.get("clap", True) and self.app.s["listening"] and not self.app.hud_listening:
+            self.clapped.set()
+
+    def _checked(self, job) -> bool:
+        """Waits for the writing down, but not when somebody claps meanwhile."""
+        while not job.done():
+            if self.clapped.wait(0.02):
+                return False
+        return job.result()
 
     def _loop(self, stream, wake, stt) -> None:
         s = self.app.s
@@ -906,15 +897,22 @@ class Ears:
             if self.app.summon.is_set():
                 self.app.summon.clear()
                 if not self.app.hud_listening:
+                    stream.skip()
                     self._summoned("the hotkey")
                     continue
+            if self.clapped.is_set():
+                self.clapped.clear()
+                stream.skip()
+                pre.clear()
+                self._summoned("two claps")
+                continue
             if not s["listening"]:
                 return  # closes the microphone
             if self.app.hud_listening:  # the page has the microphone: awake, but not listening twice
                 self.app.set_state("idle")
                 continue
             level = float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2)))
-            talking = mouth.speaking or time.time() - mouth.last_spoke < ECHO_S
+            talking = self._own_voice()
             if talking:
                 pre.clear()  # its own voice must not become the start of your sentence
             thinking = self.app.brain.busy
@@ -953,13 +951,16 @@ class Ears:
                 )
                 frames = [*pre, *frames]
                 pre.clear()
-                if s.get("clap", True) and not over and double_clap(np.concatenate(frames)):
-                    self._summoned("two claps")
+                if not over and not is_voice(audio):  # a bang, music, a chair: nothing to write down, and the ear stays free
                     continue
-                woke = self.is_wake(wake, audio)
-                misses = 0 if woke or self.app.conversing or self.heard.strip() and len(self.heard.split()) > 3 else misses + 1
-                if misses >= 3 and not talking:  # music in the room: only something louder than it is worth a look
-                    noise = max(noise, min(peak * 0.36, 1500.0))
+                if quiet < 6 and not over:  # somebody goes on talking: the name may lie across the cut
+                    pre.extend(frames[-pre.maxlen :])
+                woke = self._checked(self.pool.submit(self.is_wake, wake, audio))
+                if self.clapped.is_set():
+                    continue
+                misses = 0 if woke or self.app.conversing else misses + 1
+                if misses >= 3 and not talking:  # a film, other people: only what is louder is worth a look. But a soft call is 1000 to 1600 loud
+                    noise = max(noise, min(peak * 0.36, 450.0))
                 if over and re.search(_ULTRON, mouth.voiced, re.I):
                     woke = False  # it said its own name
                 if holding and not woke:
@@ -1004,6 +1005,8 @@ class Ears:
         while time.time() - start < 25:
             if not s["listening"]:
                 return  # muted in the middle of a sentence
+            if self.clapped.is_set():
+                return  # called again: the loop answers
             chunk = stream.read(CHUNK)[0][:, 0]
             frames.append(chunk)
             if float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2))) > max(
@@ -1031,9 +1034,6 @@ class Ears:
         text = early.result()[0] if early else self._transcribe(stt, heard_so_far())
         log.info("Speech to text: %.1fs after the pause", time.time() - ended)
         text = _WAKE_PREFIX.sub("", text).strip()
-        if not text and not wake_word and s.get("clap", True) and double_clap(np.concatenate(frames[:22])):
-            self._summoned("two claps")
-            return
         log.info("Heard: %s", text[:200])
         if not text or (_HALLUCINATION.match(text) and not (_QUICK.match(text) and self._awaited())):
             if wake_word:

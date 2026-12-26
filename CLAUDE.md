@@ -33,6 +33,12 @@ Start with the skill `lostvayne-orchestrator`: it says which other skill fits wh
 - A mode adds its colour, and its manner and length to the system prompt. It never touches approvals. Only colour, length and manner can be changed, and they are checked (`_clean`).
 - The page asks `/v1/ultron/events` every two seconds and follows a mode chosen elsewhere. The widget dyes its filmed red frames (`Film.wear`).
 
+## Ears of the desktop app
+- `src/ultron/open_ear.py`: one thread only reads the microphone and keeps 8 s, so nothing is lost while speech is written down (1 to 5 s). It notices two claps itself.
+  Sound from while it talked is dropped when it is old: an echo must never approve anything.
+- `is_voice` (Silero, 5 ms) comes before every writing down. The bar for "loud" may rise to 450 at most: the user calls it at 970 to 1600.
+- "Two claps? ..." in `desktop.log` says why a pair was not taken. Limits `OTHERS` and `HISS` were set with 11 minutes of speech and music without a false alarm.
+
 ## Files that several programs read
 - The page's server, the tray app and the widget read and write the same small files. Always `ultron.safe_file` (`read_json`, `write_json`): whole files only, patient with
   Windows, and "cannot read it now" is an error, never "empty". With a plain write, learned words could be lost.

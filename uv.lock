@@ -4890,6 +4890,7 @@ tools-search = [
 ultron-desktop = [
     { name = "edge-tts" },
     { name = "icalendar" },
+    { name = "jsonschema" },
     { name = "openwakeword" },
     { name = "pillow" },
     { name = "psutil" },
@@ -4954,6 +4955,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'channel-twitter'", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'mining-pearl-vllm'", specifier = ">=0.27" },
     { name = "icalendar", marker = "extra == 'ultron-desktop'", specifier = ">=6.0" },
+    { name = "jsonschema", marker = "extra == 'ultron-desktop'", specifier = ">=4.0" },
     { name = "kokoro", marker = "extra == 'voice'", specifier = ">=0.9" },
     { name = "line-bot-sdk", marker = "extra == 'channel-line'", specifier = ">=3.0" },
     { name = "litellm", marker = "extra == 'inference-litellm'", specifier = "==1.109.1" },

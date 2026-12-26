@@ -3,7 +3,6 @@
 import sys
 import time
 
-import numpy as np
 import pytest
 
 if sys.platform != "win32":
@@ -62,27 +61,6 @@ def test_when_an_answer_is_awaited():
     assert d._ASKED.search("I'd like to open github.com. Say yes to open it, or cancel.")
     assert d._ASKED.search("Which would you prefer?")
     assert not d._ASKED.search("Chrome is open, sir.")
-
-
-# -- claps
-
-
-def clap(at_s, total=1.4, strength=0.5):
-    rng = np.random.default_rng(1)
-    x = rng.normal(0, 0.002, int(total * d.SR))
-    for t in at_s:
-        n = int(0.05 * d.SR)
-        i = int(t * d.SR)
-        x[i : i + n] += strength * rng.normal(0, 0.5, n) * np.exp(-np.arange(n) / (0.008 * d.SR))
-    return (x.clip(-1, 1) * 32767).astype(np.int16)
-
-
-def test_two_claps_wake_it_but_not_one_or_three():
-    assert d.double_clap(clap([0.2, 0.6]))
-    assert d.double_clap(clap([0.1, 0.35], strength=0.5))
-    assert not d.double_clap(clap([0.3]))
-    assert not d.double_clap(clap([0.1, 0.4, 0.7]))
-    assert not d.double_clap(clap([]))
 
 
 # -- handing work to Claude
