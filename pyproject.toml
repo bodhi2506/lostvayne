@@ -295,6 +295,7 @@ exclude = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
+    "allow_network: this test may use the network (see tests/no_network.py)",
     "amd: requires AMD GPU",
     "apple: requires Apple Silicon",
     "cloud: requires cloud API keys",

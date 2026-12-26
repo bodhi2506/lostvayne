@@ -320,6 +320,23 @@ button:hover:not(:disabled) .lv-i-send path{transform:translateX(3px)}
 .lv-hear.on i:nth-child(2){animation-delay:.15s}.lv-hear.on i:nth-child(3){animation-delay:.3s}
 @keyframes lv-talk{from{transform:scaleY(.4)}to{transform:scaleY(1.9)}}
 @media (prefers-reduced-motion:reduce){.lv-hear.on i{animation:none}}
+.lv-found{position:fixed;z-index:6;left:50%;bottom:104px;width:min(560px,calc(100vw - 32px));transform:translateX(-50%);padding:16px 20px;background:rgba(12,9,11,.96);border-top:3px solid var(--acc);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);animation:lv-rise .28s cubic-bezier(.2,.8,.2,1)}
+.lv-found p{margin:0}
+.lv-heard{color:var(--ash);font-size:15px}
+.lv-heard q{color:var(--bone)}
+.lv-verdict{margin:4px 0 10px!important;font:600 20px/1.25 var(--display);color:var(--bone)}
+.lv-blocked .lv-verdict{color:#ffb0a4}
+.lv-found ol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.lv-found li button{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:8px 12px;background:rgba(255,255,255,.05);border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lv-found li button:hover,.lv-found li button:focus-visible{background:color-mix(in srgb,var(--acc) 24%,transparent)}
+.lv-found li i{font:700 18px/1 var(--display);color:var(--acc);min-width:14px}
+.lv-found li b{color:var(--bone);overflow-wrap:anywhere}
+.lv-found code{display:block;margin-top:2px;font-size:14px;color:var(--ash);overflow-wrap:anywhere;user-select:all}
+.lv-found footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lv-found small{color:var(--ash);font-size:14px}
+.lv-found footer button{min-height:44px;padding:0 14px;background:none;border:0;color:var(--bone);font:600 15px var(--display);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+@keyframes lv-rise{from{opacity:0;transform:translate(-50%,16px)}}
+@media (prefers-reduced-motion:reduce){.lv-found{animation:none}}
 @keyframes lv-in-left{from{transform:translateX(-60px);opacity:0}}
 @keyframes lv-hear{50%{transform:scale(.72)}}
 @keyframes lv-dot{50%{transform:rotate(45deg) scale(.45)}}

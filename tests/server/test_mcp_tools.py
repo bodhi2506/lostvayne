@@ -125,7 +125,8 @@ RULES = {
 
 
 @pytest.fixture
-def rules(server):
+def rules(server, monkeypatch):
+    monkeypatch.setattr(mcp_tools.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("142.250.1.1", 0))])  # no looking up in a test
     spec = json.loads(server.read_text(encoding="utf-8"))["servers"]["notes"]
     server.write_text(json.dumps({"servers": {n: {**spec, "free": [], "reads": r} for n, r in RULES.items()}}), encoding="utf-8")
 

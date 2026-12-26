@@ -56,6 +56,9 @@ from ultron.core.registry import (  # noqa: E402
 )
 
 
+from tests.no_network import _always, network_alarm  # noqa: E402, F401
+
+
 def _cleanup_test_home() -> None:
     """Restore import-time process state exactly once.
 

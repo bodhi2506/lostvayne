@@ -1571,6 +1571,29 @@ class _SpeakRequest(BaseModel):
     rate: int | None = Field(default=None, ge=-30, le=30)
 
 
+class _FindRequest(BaseModel):
+    said: str = Field(default="", max_length=300)
+    id: int = 0
+    pick: int = 0
+    cancel: bool = False
+
+
+@ultron_router.post("/v1/ultron/find")
+def ultron_find(req: _FindRequest, request: Request) -> dict[str, Any]:
+    """Finding a file: read-only and only on this PC. Asked before the brain, so the words never reach a model, the action
+    log, the learned words or the memory. "idle" means that the sentence was about something else."""
+    _check(request, json_body=True)
+    from dataclasses import asdict
+
+    from ultron.find_file import DESK
+
+    if req.cancel:
+        return asdict(DESK.cancel())
+    if req.pick:
+        return asdict(DESK.pick(req.id, req.pick))
+    return asdict(DESK.hear(req.said))
+
+
 class _VoiceRequest(BaseModel):
     voice: str | None = None
     fx: float | None = Field(default=None, ge=0, le=1)

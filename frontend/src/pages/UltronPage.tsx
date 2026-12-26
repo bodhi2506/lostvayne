@@ -7,6 +7,7 @@ import { authHeaders, synthesizeSpeech, transcribeAudio, type TranscriptionResul
 import { Storm } from '../lib/storm';
 import { LookEditor } from '../components/Lostvayne/Look';
 import { MemoryEditor } from '../components/Lostvayne/Memory';
+import { FindCard, FOUND_LABEL, type Found } from '../components/Lostvayne/FindCard';
 import { VoicePicker } from '../components/Lostvayne/Voices';
 import { forCloud, PRIVATE } from '../lib/privacy';
 import { ModeEditor, SealPicker, sinOf, useModes } from '../components/Lostvayne/Modes';
@@ -66,6 +67,7 @@ type Settings = {
   wakeWord: boolean;
   sensitivity: number; // 1 (noisy room) .. 5 (quiet room)
   pauseMs: number; // silence that ends your sentence
+  findFiles: boolean; // "find the budget file" is answered on this PC, without any model
   bargeIn: boolean; // talking while Lostvayne speaks interrupts it
   orb: 'dragon' | 'neural' | 'classic'; // dragon = the 3D ring, neural = particle cloud (both WebGL), classic = filament web
   look: Look; // the world around it
@@ -86,6 +88,7 @@ const DEFAULTS: Settings = {
   wakeWord: false,
   sensitivity: 3,
   pauseMs: 900,
+  findFiles: false,
   bargeIn: true,
   orb: 'dragon',
   look: LOOK,
@@ -722,10 +725,55 @@ export function UltronPage() {
     setHeardLive('');
   }, []);
 
+  // ------------------------------------------------------------- finding a file, only on this PC
+  const [found, setFound] = useState<Found | null>(null);
+  const foundRef = useRef<Found | null>(null), foundTimer = useRef(0);
+  const askDesk = useCallback(async (body: object): Promise<Found | null> => {
+    const r = await fetch('/v1/ultron/find', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) }).catch(() => null);
+    const d = r?.ok ? ((await r.json()) as Found) : null;
+    return d && d.state !== 'idle' ? d : null;
+  }, []);
+  const showFound = useCallback((d: Found | null) => {
+    window.clearTimeout(foundTimer.current);
+    foundRef.current = d;
+    setFound(d);
+    if (d?.wait) foundTimer.current = window.setTimeout(() => showFound(null), d.wait * 1000); // the question has expired there too
+  }, []);
+  const dropFound = useCallback(() => {
+    if (!foundRef.current) return false;
+    showFound(null);
+    void askDesk({ cancel: true }); // what is still being looked for belongs to nobody now
+    return true;
+  }, [askDesk, showFound]);
+
   // ------------------------------------------------------------- conversation
   const respond = useCallback(
     async (text: string) => {
       const runId = ++runIdRef.current;
+      if (settingsRef.current.findFiles) {
+        const asking = foundRef.current?.state === 'clarifying';
+        go('thinking');
+        const d = await askDesk({ said: text });
+        if (runId !== runIdRef.current) return;
+        if (d || asking) {
+          // Shown and spoken here. It does not go into the history, because that is sent along with later questions.
+          showFound(d);
+          if (d) {
+            if (d.state === 'clarifying') awakeRef.current = Date.now() + d.wait * 1000;
+            const blob = await ultronSpeech(PRIVATE + d.message).catch(() => null);
+            if (runId !== runIdRef.current) return;
+            if (blob) {
+              spokenRef.current = d.message;
+              go('speaking');
+              await playKokoro(blob, runId);
+              if (runId !== runIdRef.current) return;
+              spokeAtRef.current = Date.now();
+            }
+          }
+          return resume();
+        }
+        showFound(null);
+      }
       const abort = new AbortController();
       abortRef.current = abort;
       const s = settingsRef.current;
@@ -891,7 +939,7 @@ export function UltronPage() {
       abortRef.current = null;
       resume();
     },
-    [go, orbBeat, playBrowser, playKokoro, resume, say],
+    [askDesk, go, orbBeat, playBrowser, playKokoro, resume, say, showFound],
   );
 
   /** Speak a server event (fired reminder, morning brief) without asking the model. */
@@ -970,7 +1018,10 @@ export function UltronPage() {
         said = joinWords(mine, said);
       }
       // "stop" / "wait" just silences Lostvayne (already done above); no reply.
-      if (STOP_WORDS.test(said)) return resume();
+      if (STOP_WORDS.test(said)) {
+        dropFound();
+        return resume();
+      }
       const ignore = (why: string) => {
         if (said) setLog((l) => [...l, { role: 'system', text: `Ignored “${said}” (${why}).` }]);
         resume();
@@ -989,7 +1040,7 @@ export function UltronPage() {
       }
       await respond(said);
     },
-    [fullCounter, interrupt, orbBeat, respond, resume, takeBack],
+    [dropFound, fullCounter, interrupt, orbBeat, respond, resume, takeBack],
   );
   heardRef.current = (said) => void handleHeard(said);
   bargeRef.current = () => {
@@ -1236,6 +1287,7 @@ export function UltronPage() {
       } else if (e.key === 'Escape') {
         if (showSettings) setShowSettings(false);
         else if (actions) setActions(null);
+        else if (dropFound()) return;
         else {
           shutdown();
           navigate('/');
@@ -1244,7 +1296,7 @@ export function UltronPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actions, navigate, onCore, showSettings, shutdown]);
+  }, [actions, dropFound, navigate, onCore, showSettings, shutdown]);
 
   useEffect(() => () => shutdown(), [shutdown]);
 
@@ -1550,7 +1602,7 @@ export function UltronPage() {
             <canvas key={settings.orb} ref={canvasRef} className="jv-canvas" />
           </button>
           <div className="jv-status" role="status">
-            {muted && link === 'up' && phase === 'idle' ? <span key="mute">Muted</span> : onHold ? <span key="hold">On hold</span> : link !== 'up' ? <span key={link}>{link === 'off' ? 'Not running' : 'Waking up'}</span> : countered ? <span key="counter" className="lv-counter">Full Counter</span> : <span key={phase}>{statusText}</span>}
+            {muted && link === 'up' && phase === 'idle' ? <span key="mute">Muted</span> : onHold ? <span key="hold">On hold</span> : link !== 'up' ? <span key={link}>{link === 'off' ? 'Not running' : 'Waking up'}</span> : countered ? <span key="counter" className="lv-counter">Full Counter</span> : found && (phase === 'listening' || phase === 'idle') ? <span key={found.state}>{FOUND_LABEL[found.state]}</span> : <span key={phase}>{statusText}</span>}
           </div>
           <p className="jv-live" aria-live="polite">
             {muted && link === 'up' && phase === 'idle' ? 'Every microphone is closed. You can still type.' : onHold ? 'Say “I’m back” or my name, or tap the dragon' : link === 'off' ? 'Double-click the Lostvayne shortcut. This page reconnects by itself.' : link === 'waking' ? 'This takes a minute or two after starting' : heardLive ? <q>{heardLive}</q> : phase === 'idle' ? 'Press Space or tap the dragon to talk' : phase === 'speaking' ? 'Talk over it to interrupt' : ''}
@@ -1616,6 +1668,14 @@ export function UltronPage() {
           )}
         </aside>
       </main>
+
+      {found && (
+        <FindCard
+          found={found}
+          onPick={(n) => void askDesk({ id: found.id, pick: n }).then(showFound)}
+          onClose={dropFound}
+        />
+      )}
 
       <form className="jv-bar" onSubmit={sendTyped}>
         <Sword />
@@ -1786,6 +1846,10 @@ export function UltronPage() {
               <input type="range" min="500" max="3000" step="100" value={settings.pauseMs} onChange={(e) => update({ pauseMs: Number(e.target.value) })} />
             </label>
 
+            <label className="jv-check">
+              <input type="checkbox" checked={settings.findFiles} onChange={(e) => update({ findFiles: e.target.checked })} />
+              Find files by voice, only on this PC
+            </label>
             <label className="jv-check">
               <input type="checkbox" checked={settings.bargeIn} onChange={(e) => update({ bargeIn: e.target.checked })} />
               Interrupt Lostvayne by talking over it (best with headphones)
