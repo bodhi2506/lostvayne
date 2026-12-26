@@ -41,7 +41,6 @@ VOICES: dict[str, tuple[str, str]] = {
     "en-GB-SoniaNeural": ("Sonia", "British, friendly"),
     "en-IN-PrabhatNeural": ("Prabhat", "Indian English"),
     "en-IN-NeerjaNeural": ("Neerja", "Indian English, friendly"),
-    "hi-IN-MadhurNeural": ("Madhur", "For answers in Hindi"),
     "hi-IN-SwaraNeural": ("Swara", "For answers in Hindi"),
     "bn-IN-BashkarNeural": ("Bashkar", "For answers in Bengali"),
     "bn-IN-TanishaaNeural": ("Tanishaa", "For answers in Bengali"),

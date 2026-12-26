@@ -7,7 +7,7 @@ The evening:
 - **A companion on the sword** that acts out the work, and a game with an ember. One for each of the seven modes.
 - **Memory you can open**: folders with text files, a search built from them, and a tab in the settings.
 - **Private stays private.** What it says about your screen no longer goes to the online voice or along with the next question.
-- **Voices**: fifteen to choose from, with a button to listen first. "This PC" works without the internet.
+- **Voices**: fourteen to choose from, with a button to listen first. "This PC" works without the internet.
 - **Hold to talk**: keep Ctrl+Alt+Space down while you speak. Esc throws it away. A tap still calls it.
 - **A small status at the top of the screen**: Listening, Thinking, Speaking, On hold, Say yes or no. Clicks go through it.
 - **Find a file by voice**, read-only and only on this PC (switched off until you want it), and **circle to ask** as a demo.
