@@ -1,10 +1,15 @@
 <div align="center">
 
-<img src="assets/readme/launch.webp" alt="Lostvayne starting: a red dragon curled into a ring, seven seals igniting around it, and a swordsman with torn black wings" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/launch-still.webp">
+  <img src="assets/readme/launch.webp" alt="Lostvayne starting: seven seals ignite one after the other around a red dragon that curls into a ring, beside a swordsman with torn black wings" width="100%">
+</picture>
 
 # Lostvayne
 
-**Your own voice assistant for Windows. It listens on your PC, does things for you, and asks before anything risky.**
+**A dragon lives on your desktop. It listens on your PC, does things for you, and asks before anything risky.**
+
+<img src="assets/readme/say.svg" alt="Things to say: Lost Vein, open Calculator. Search the web for quiet keyboards. Pride mode. Wait a sec. I’m back. Stop." width="92%">
 
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-8a35e8)](LICENSE)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-ff2a1f)](#install)
@@ -17,12 +22,18 @@
 
 </div>
 
----
+<img src="assets/readme/divider.svg" alt="" width="100%">
 
 Say **"Lost Vein"**, or clap twice. Ask it something, or give it a job: open an app, search the web in a window you can watch, find a project on GitHub, read a
 paper, fill a spreadsheet, or hand a bigger task to Claude Code. It runs on a normal laptop with two cores and no graphics card.
 
-<img src="assets/readme/main.webp" alt="The main window: the dragon ring in the middle, the Warden of the Ring on the right, an ink sketch and first suggestions on the left" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/main-still.webp">
+  <img src="assets/readme/main.webp" alt="The main window: Pride is chosen, a brush stroke cuts across the page and everything turns gold; a question is typed, the swordsman takes the battle form while Lostvayne thinks, then the dragon speaks the answer; Wrath is chosen and all turns red again" width="100%">
+</picture>
+<div align="center"><sub>Pride is chosen, a question is asked, the battle form breaks out while it thinks, and Wrath takes over again. Filmed in the real window.</sub></div>
+
+<img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## What it does
 
@@ -36,13 +47,39 @@ paper, fill a spreadsheet, or hand a bigger task to Claude Code. It runs on a no
 | **Pilot mode** | "Pilot mode. Open Calculator and add 12 and 30." It uses the mouse and keyboard, and stops when you touch the mouse. |
 | **Free to run** | Free cloud models one after another, and a local model when they are away or you are offline. |
 
-<img src="assets/readme/widget.png" alt="The floating dragon in its moods: starting with seven seals, waiting, listening, thinking, speaking, on hold and muted" width="100%">
+<img src="assets/readme/divider.svg" alt="" width="100%">
+
+## The dragon on your desktop
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/widget-still.webp">
+  <img src="assets/readme/widget.webp" alt="The floating dragon in its seven moods: starting with seven seals, waiting, listening, thinking, speaking, on hold and muted" width="100%">
+</picture>
 
 The floating dragon lives on your desktop in any size, from 76 to 320 pixels. Turn the mouse wheel over it, drag it, or right-click for more.
 
-<img src="assets/readme/modes.png" alt="The dragon in the colours of the seven modes: Wrath red, Envy green, Greed orange, Sloth blue, Lust pink, Gluttony violet, Pride gold" width="100%">
+<img src="assets/readme/divider.svg" alt="" width="100%">
+
+## Seven modes, one for each sin
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/modes-still.webp">
+  <img src="assets/readme/modes.webp" alt="The dragon in the colours of the seven modes, one after the other in the light: Wrath red, Envy green, Greed orange, Sloth blue, Lust pink, Gluttony violet, Pride gold" width="100%">
+</picture>
+
+| Say | You get |
+|---|---|
+| "Wrath mode", or "Assault Mode" | Direct and fast, and the battle form all the time |
+| "Envy mode" | Two or three choices compared, and one winner |
+| "Greed mode" | Names, numbers and sources |
+| "Sloth mode" | As few words as possible |
+| "Lust mode" | Warm and friendly |
+| "Gluttony mode" | Everything explained, with an example |
+| "Pride mode" | Polished words, for letters and texts |
 
 Say "Pride mode", or click a seal at the top of the window. In the settings you choose the colour of each mode, how long its answers are, and how it talks.
+
+<img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## Install
 
@@ -84,6 +121,8 @@ cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.ex
 
 **5. Start.** Double-click `Lostvayne.exe`, or `Start Lostvayne.cmd`. The first start takes longer; the launch screen shows how far it is.
 
+<img src="assets/readme/divider.svg" alt="" width="100%">
+
 ## Talking to it
 
 | Say or press | What happens |
@@ -96,6 +135,8 @@ cd app; cargo build --release; copy target\release\lostvayne.exe ..\Lostvayne.ex
 | "Sloth mode", "Which mode are you in?" | Changes the mode, or tells you which one is on |
 | "Claude mode" | Your next words go to Claude Code |
 | "No, I said ..." | It remembers the correction |
+
+<img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## How it works
 
@@ -120,7 +161,7 @@ The limits are written in code: see [SECURITY.md](SECURITY.md).
 | `app/` | the window and its launch screen (Tauri, Rust) |
 | `frontend/` | the page inside it (React, WebGL without a library) |
 | `src/ultron/` | the assistant: hearing, voice, brain, tools, and the OpenJarvis framework underneath |
-| `scripts/` | makes the art, the music and the widget pictures, and checks what is published |
+| `scripts/` | makes the art, the music, the widget and the films on this page, and checks what is published |
 | `docs/` | [design notes](docs/design-notes.md): the research behind the look |
 | `.claude/skills/` | a guide that picks the right skills when Claude Code works on this project |
 | `env/` | your keys. Not in this repository, and never will be |
@@ -135,6 +176,8 @@ git config core.hooksPath .githooks      # looks for secrets before every push
 ```
 
 `CLAUDE.md` tells people and coding agents how the parts fit together.
+
+<img src="assets/readme/divider.svg" alt="" width="100%">
 
 ## Credits
 
